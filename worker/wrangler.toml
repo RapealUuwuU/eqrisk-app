@@ -1,0 +1,25 @@
+# Cloudflare Worker：暫時地震資料（程式在 worker/src/index.ts，說明見 README.md「資料線」）。
+# 部署：npm run worker:deploy（在 APP 根目錄）；金鑰：npx wrangler secret put CWA_API_KEY -c worker/wrangler.toml
+name = "eqrisk-events"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# 每 5 分鐘輪流抓一個來源（USGS → CWA 顯著有感 → CWA 小區域有感），每個來源 15 分鐘一次。
+# 免費方案每個帳號最多 5 個 cron，這裡只用 1 個。
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+# 正式目錄（GDMS）最後一筆的時間。更新 APP 的 public/model/base_model.json（新的正式目錄）之後，
+# 要把這裡改成同一個時間（base_model.json 的 catalog_end），再重新部署 Worker。
+CATALOG_END = "2026-09-29T09:00:10.890Z"
+
+# 累積的暫時事件。id 由 `npx wrangler kv namespace create EVENTS` 產生（Pages 的 wrangler.toml 也要填同一個）。
+[[kv_namespaces]]
+binding = "EVENTS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# 在 Cloudflare 後台看得到每次排程的 log 與 CPU 時間（免費方案可用）
+[observability]
+enabled = true

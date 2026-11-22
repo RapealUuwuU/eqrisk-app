@@ -7,13 +7,18 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/check-dist.mjs",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "worker:dev": "wrangler dev -c worker/wrangler.toml --test-scheduled",
+    "worker:deploy": "wrangler deploy -c worker/wrangler.toml",
+    "worker:tail": "wrangler tail -c worker/wrangler.toml",
+    "pages:deploy": "npm run build && wrangler pages deploy"
   },
   "devDependencies": {
     "@types/leaflet": "^1.9.22",
     "typescript": "^5.9.3",
     "vite": "^6.4.6",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "wrangler": "^4.166.0"
   },
   "dependencies": {
     "leaflet": "^1.9.4"

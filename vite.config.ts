@@ -56,7 +56,7 @@ function commitId(): string {
   }
 }
 
-// base 用相對路徑：GitHub Pages 的子路徑（/earthquake-risk-app/）與本機都能直接開
+// base 用相對路徑：Cloudflare Pages、APK（Capacitor，https://localhost/）與本機都能直接開，放在子路徑下也可以
 export default defineConfig({
   base: "./",
   server: { host: true },
@@ -66,7 +66,7 @@ export default defineConfig({
     __BUILD_COMMIT__: JSON.stringify(commitId()),
   },
   test: {
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "worker/**/*.test.ts"],
     environment: "node",
   },
 });

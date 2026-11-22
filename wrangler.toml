@@ -1,0 +1,10 @@
+# Cloudflare Pages：網頁版（dist/）＋備援的暫時資料網址（functions/v1/events.json.ts）。
+# 部署：npm run pages:deploy。Worker 的設定在 worker/wrangler.toml。
+name = "eqrisk-app"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-11-01"
+
+# 和 Worker 讀同一份 KV（id 要和 worker/wrangler.toml 相同）：Worker 的網址連不上時，APP 改讀這裡
+[[kv_namespaces]]
+binding = "EVENTS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"

@@ -72,6 +72,7 @@ if (!problems.length) {
       check(assets.some((a) => /^assets\/.+\.js$/.test(a)), "預存清單沒有 JS");
       check(assets.some((a) => /^assets\/.+\.css$/.test(a)), "預存清單沒有 CSS");
       check(assets.some((a) => /towns\.topo.*\.json$/.test(a)), "預存清單沒有鄉鎮區界線檔（離線時無法判斷鄉鎮區）");
+      check(assets.includes("model/base_model.json"), "預存清單沒有模型檔 model/base_model.json（離線時無法在手機上計算）");
       check(!assets.includes("sw.js"), "預存清單不該包含 sw.js 自己");
       check(!assets.some((a) => a.startsWith("history/")), "預存清單不該包含歷史回放的資料（約 2 MB，點開才下載）");
       console.log(`service worker：預存 ${assets.length} 個檔案`);
