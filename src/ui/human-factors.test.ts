@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import { levelOf, ratioText } from "../format";
 import { makeMockFeed } from "../data/mock";
 import { dataAgeLine, levelScale } from "./public";
-import { timeTrendText } from "./expert";
+import { mapSummary, renderExpert, timeTrendText } from "./expert";
+import type { State } from "../state";
+import { DEFAULT_COND } from "../state";
+import { cellProbabilities } from "../core/hazard";
 import { GLOSSARY, glossaryCard } from "./info";
 
 describe("倍數的文字不再把 0.4 倍寫成「約 1 倍」", () => {
@@ -66,5 +69,31 @@ describe("名詞解釋", () => {
     expect(html).toContain('id="glossary"');
     expect(html).toContain("κ ≈ 1.76");
     expect(html).toContain("規模（M）和震度不一樣");
+  });
+});
+
+describe("地圖文字摘要（2026-11-22，#15）", () => {
+  const s = {
+    feed: makeMockFeed(new Date("2026-11-18T00:30:00Z")), place: { lat: 22.63, lon: 120.3, label: "高雄市", source: "default" as const },
+    cond: { ...DEFAULT_COND }, locate: "idle" as const, mapLayer: "ratio" as const, scope: "point" as const, basemap: "osm", smooth: 0, mapFull: false,
+  } as State;
+
+  it("依目前圖層列出最高的 3 格（原始格子、座標是格子中心），寫明不是預報；地圖用 aria-describedby 連到摘要", () => {
+    const html = mapSummary(s);
+    expect(html).toContain('id="map-sum"');
+    expect(html).toContain("和平常比");
+    expect(html.match(/<li>/g)).toHaveLength(3);
+    expect(html).toMatch(/北緯 \d+\.\d°、東經 \d+\.\d°/);
+    expect(html).toContain("不是地震預報");
+    expect(mapSummary({ ...s, mapLayer: "p" })).toContain("機率最高的 3 格");
+    expect(mapSummary({ ...s, smooth: 2 })).toBe(mapSummary(s)); // 平滑只是顯示效果，數字不變
+    expect(renderExpert(s, "map")).toContain('aria-describedby="map-sum"');
+  });
+
+  it("「機率」圖層第一格就是全區機率最高的格子", () => {
+    const p = cellProbabilities(s.feed, s.cond.m, s.cond.T, "full");
+    const i = p.indexOf(Math.max(...p)), d = s.feed.grid.deg;
+    const first = mapSummary({ ...s, mapLayer: "p" }).match(/<li>([^<]+)<\/li>/)![1];
+    expect(first).toContain(`北緯 ${(s.feed.cells.lat[i] + d / 2).toFixed(1)}°、東經 ${(s.feed.cells.lon[i] + d / 2).toFixed(1)}°`);
   });
 });
