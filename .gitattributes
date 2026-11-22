@@ -1,0 +1,3 @@
+# gradlew 是 shell 腳本：在 Linux／macOS 上建置 APK 時必須是 LF 換行
+android/gradlew text eol=lf
+*.bat text eol=crlf
