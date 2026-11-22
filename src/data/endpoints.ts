@@ -4,7 +4,7 @@
 // 建置時可用 VITE_EVENTS_URLS（逗號分隔）換掉，例如本機測試 `wrangler dev` 時。
 // 部署到別的帳號（workers.dev 子網域或 Pages 專案名稱不同）時，改這裡並重新建置。
 export const DEFAULT_EVENTS_URLS = [
-  "https://eqrisk-events.SUBDOMAIN.workers.dev/v1/events.json",
+  "https://eqrisk-events.i-can-predict-quakes.workers.dev/v1/events.json",
   "https://eqrisk-app.pages.dev/v1/events.json",
 ];
 

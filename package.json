@@ -11,7 +11,7 @@
     "worker:dev": "wrangler dev -c worker/wrangler.toml --test-scheduled",
     "worker:deploy": "wrangler deploy -c worker/wrangler.toml",
     "worker:tail": "wrangler tail -c worker/wrangler.toml",
-    "pages:deploy": "npm run build && wrangler pages deploy"
+    "pages:deploy": "npm run build && wrangler pages deploy --branch main --commit-dirty=true"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",

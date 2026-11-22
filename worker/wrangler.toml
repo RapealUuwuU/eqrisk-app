@@ -18,7 +18,7 @@ CATALOG_END = "2026-09-29T09:00:10.890Z"
 # 累積的暫時事件。id 由 `npx wrangler kv namespace create EVENTS` 產生（Pages 的 wrangler.toml 也要填同一個）。
 [[kv_namespaces]]
 binding = "EVENTS"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "c27f522e120a4bdf98f3b3aa655b37e5"
 
 # 在 Cloudflare 後台看得到每次排程的 log 與 CPU 時間（免費方案可用）
 [observability]

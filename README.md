@@ -6,6 +6,8 @@
 
 網址：<https://eqrisk-app.pages.dev/>（Cloudflare Pages；部署方式見「部署」）。Android 安裝檔見「Android APP（APK）」。
 
+目前的資料網址：主要 <https://eqrisk-events.i-can-predict-quakes.workers.dev/v1/events.json>（抓取狀態：[`/v1/status.json`](https://eqrisk-events.i-can-predict-quakes.workers.dev/v1/status.json)）、備援 <https://eqrisk-app.pages.dev/v1/events.json>。
+
 - **大眾版**：自動定位、在手機上判斷所在鄉鎮區，看「周圍 50 km、3 天內、M5 以上」和平常比幾倍。
 - **首頁其他卡片**：大地震後的餘震卡、全台排行、「幫我找」條件掃描、半徑／時間／規模滑桿、我的情境（只存本機）、分享網址（GPS 位置預設不附）。
 - **專家版**：風險地圖（點地圖換圓心、半徑滑桿、全螢幕、五種免金鑰底圖＋CARTO、平滑化）、機率對規模、機率對時間、驗證與原理、資料下載。
@@ -89,7 +91,7 @@ Cloudflare 帳號由專案擁有者自己註冊（免費方案即可）。以下
 3. 設定 CWA 授權碼（**自己輸入，不要貼給別人**）：`npx wrangler secret put CWA_API_KEY -c worker/wrangler.toml`
 4. 部署 Worker：`npm run worker:deploy`。輸出的網址（`https://eqrisk-events.<你的子網域>.workers.dev`）填進 `src/data/endpoints.ts` 的第一個網址。
 5. 建立 Pages 專案（第一次）：`npx wrangler pages project create eqrisk-app --production-branch main`；名稱被用走時換一個，並同步改 `wrangler.toml` 的 `name` 與 `src/data/endpoints.ts` 的第二個網址。
-6. 部署網頁：`npm run pages:deploy`（會先跑建置與檢查）。
+6. 部署網頁：`npm run pages:deploy`（會先跑建置與檢查；固定部署到正式網址，不管目前在哪個 git 分支）。
 7. 檢查：打開 `https://eqrisk-events.<子網域>.workers.dev/v1/status.json`，三個來源都要有 `last_ok_at`（第一輪最多要 15 分鐘）；再開網頁版，ⓘ 頁「暫時地震資料」應顯示「Cloudflare（主要網址）」。
 
 ## 日常維護

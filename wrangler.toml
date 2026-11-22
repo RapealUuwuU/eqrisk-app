@@ -7,4 +7,4 @@ compatibility_date = "2026-11-01"
 # 和 Worker 讀同一份 KV（id 要和 worker/wrangler.toml 相同）：Worker 的網址連不上時，APP 改讀這裡
 [[kv_namespaces]]
 binding = "EVENTS"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "c27f522e120a4bdf98f3b3aa655b37e5"
