@@ -10,18 +10,23 @@
   --lv0: #8a96a3;
   --lv1: #e2b93b;
   --lv2: #e8822e;
-  --lv3: #e0564b;
+  --lv3: #e46f65;
   --now: #f0a24a;
   --bgline: #8fb3d4;
   --warn: #f2c94c;
+  /* 主要按鈕上的字（深色主題的藍底配白字只有 2.6:1，改深色字） */
+  --on-accent: #0f1720;
   --radius: 16px;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
   :root {
     --bg: #f3f5f8; --surface: #ffffff; --surface-2: #eef1f5; --line: #dbe1e8;
-    --text: #15202b; --muted: #5d6b7a; --accent: #1f6fb8; --lv0: #6f7c89; --lv1: #c99a12;
-    --lv2: #d26a17; --lv3: #c63b30; --now: #d9811f; --bgline: #5b8cba; --warn: #9a6b00;
+    /* 文字色對三種底色都 ≥ 4.5:1（WCAG 2.2 AA，2026-11-22 量測，見 docs/HUMAN_FACTORS.md）；
+       狀態色也當文字用，所以一起調深 */
+    --text: #15202b; --muted: #5d6b7a; --accent: #1f6fb8; --lv0: #626e79; --lv1: #87670c;
+    --lv2: #a95513; --lv3: #c43a30; --now: #c5751c; --bgline: #5b8cba; --warn: #906400;
+    --on-accent: #ffffff;
     color-scheme: light;
   }
 }
@@ -168,7 +173,7 @@ main.with-tabbar { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 .sheet-head h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .x { border: 0; background: var(--surface-2); width: 32px; height: 32px; border-radius: 50%; }
 .btn { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px 14px; }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .btn.wide { width: 100%; margin-top: 8px; }
 .county-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
 .chip { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 8px 0; font-size: 0.875rem; }
@@ -236,7 +241,7 @@ main.with-tabbar { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 3px 10px; border-radius: 999px;
   font-size: 0.75rem; border: 1px solid var(--line); color: var(--muted); background: var(--surface-2);
 }
-.vtag i { font-style: normal; opacity: .7; }
+.vtag i { font-style: normal; } /* 原本 opacity .7，淺色只有 2.75:1 */
 .vtag.ext, .vtag.thin { border-style: dashed; color: var(--text); }
 h2 .vtag { margin: 0 0 0 6px; vertical-align: 2px; font-weight: 400; }
 .status.nocover { --c: var(--muted); }
@@ -498,6 +503,11 @@ a.card.cardlink .link { font-size: 0.8125rem; color: var(--accent); }
 .btn.sm { min-height: 2.1rem; }
 /* 寬表格在窄螢幕可以左右滑，不會把整頁撐開 */
 table.tbl { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* 真的超出時（scrollhint.ts 判斷）才出現的提示 */
+.scroll-hint { margin: 4px 0 -4px; font-size: 0.75rem; color: var(--muted); text-align: right; }
+/* 地圖文字摘要 */
+.map-sum ol { margin: 4px 0; padding-left: 1.4em; }
+.map-sum li { margin: 2px 0; }
 /* 系統設定「減少動態效果」時不播動畫 */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

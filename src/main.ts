@@ -25,6 +25,7 @@ import { buildShareUrl, parseShare, shareLocationByDefault, type SharedView } fr
 import { renderExpert, renderTabbar, renderLayersSheet, renderQuakeSheet, recentCard, pickNumbers, type ExpertTab } from "./ui/expert";
 import { renderInfo } from "./ui/info";
 import { mountMap, detachMap, setRadiusLive, focusCircle } from "./ui/map";
+import { watchWideTables } from "./ui/scrollhint";
 import { showDisclaimer } from "./ui/disclaimer";
 import { DEFAULT_BASEMAP, setCartoKey } from "./ui/basemaps";
 import { loadTowns, loadedTowns, describePlace } from "./geo/towns";
@@ -143,6 +144,7 @@ function render() {
   renderedHash = location.hash;
 
   if (onMap) safely(() => mountMap(s, { onPick: pickOnMap }));
+  watchWideTables(app);
   app.querySelectorAll("details").forEach((d) => {
     if (openFolds.has(foldKey(d))) d.open = true;
   });
