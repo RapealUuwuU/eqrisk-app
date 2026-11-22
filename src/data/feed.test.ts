@@ -1,7 +1,9 @@
-// feed.json 的驗證與退回順序（審查 H1、H2、S-12）。
+// Feed 的驗證與退回順序（審查 H1、H2、S-12）：主要網址 → 備援網址 → 上次成功的資料 → 只用正式目錄 → 假資料。
 import { describe, expect, it } from "vitest";
 import { FeedError, loadFeed, staleHours, validateFeed } from "./feed";
 import { makeMockFeed } from "./mock";
+import fixture from "../core/__fixtures__/etas_parity.json";
+import type { EventsDoc, StoredEvent } from "../core/events";
 
 const real = () => ({ ...structuredClone(makeMockFeed(new Date("2026-11-17T12:00:00Z"))), mock: false });
 
@@ -15,10 +17,30 @@ class MemStorage {
   }
 }
 
-const okFetch = (body: unknown) => (async () => new Response(JSON.stringify(body), { status: 200 })) as unknown as typeof fetch;
 const downFetch = (async () => {
   throw new TypeError("Failed to fetch");
 }) as unknown as typeof fetch;
+
+// 依網址回應的假伺服器：模型檔＋兩個暫時資料網址
+const MODEL = "test://site/model/base_model.json";
+const URLS = ["test://primary/v1/events.json", "test://backup/v1/events.json"];
+const doc = (over: Partial<EventsDoc> = {}): EventsDoc => ({
+  version: 1, generated_at: "2026-11-22T08:05:00Z", updated_at: "2026-11-22T08:04:30Z", catalog_end: "2026-09-29T09:00:10.890Z",
+  sources: {
+    usgs: { enabled: true, label: "USGS", last_try_at: "2026-11-22T08:04:30Z", last_ok_at: "2026-11-22T08:04:30Z", error: null, n_last: 9, cap_hit: false },
+    cwa_a0015: { enabled: true, label: "CWA 有感報告（顯著）", last_try_at: "2026-11-22T08:00:00Z", last_ok_at: "2026-11-22T05:00:00Z", error: "HTTP 500", n_last: 16, cap_hit: true },
+  },
+  events: (fixture.cases[0].events as StoredEvent[]), ...over,
+});
+type Route = Record<string, unknown | "down" | number>;
+const routed = (r: Route) => (async (input: RequestInfo | URL) => {
+  const v = r[String(input)];
+  if (v === undefined || v === "down") throw new TypeError("Failed to fetch");
+  if (typeof v === "number") return new Response("err", { status: v });
+  return new Response(JSON.stringify(v), { status: 200 });
+}) as unknown as typeof fetch;
+const NOW = () => Date.parse("2026-11-22T08:20:00Z");
+const load = (r: Route, st: MemStorage | null = new MemStorage()) => loadFeed(routed(r), st, URLS, MODEL, NOW);
 
 describe("validateFeed", () => {
   it("合法的 feed 原樣通過，而且只留下已知欄位", () => {
@@ -68,37 +90,80 @@ describe("validateFeed", () => {
 });
 
 describe("loadFeed 的退回順序", () => {
-  it("下載成功：用最新資料，並存一份在本機", async () => {
+  it("主要網址成功：在手機上算出 Feed（發布時間＝資料更新時間取到 15 分鐘），並存一份在本機", async () => {
     const st = new MemStorage();
-    const r = await loadFeed(okFetch(real()), st);
+    const r = await load({ [MODEL]: fixture.model, [URLS[0]]: doc() }, st);
     expect(r.origin).toBe("network");
+    expect(r.via).toBe("主要");
     expect(r.error).toBeNull();
+    expect(r.feed.mock).toBe(false);
+    expect(r.feed.issued_at).toBe("2026-11-22T08:00:00Z");
+    expect(r.feed.data_status.n_provisional).toBe(20);
+    expect(typeof r.computeMs).toBe("number");
     expect(st.getItem("eqrisk.feed")).not.toBeNull();
+    // 來源的提醒：CWA 已 3 小時沒有更新成功、回滿上限
+    const warn = (r.feed.data_status.warnings ?? []).join(" | ");
+    expect(warn).toMatch(/CWA 有感報告（顯著）：已經 3 小時沒有更新成功/);
+    expect(warn).toMatch(/達到上限/);
   });
 
-  it("離線：退回上次成功的資料，並說明原因", async () => {
+  it("主要網址失敗：自動改讀備援網址，並記下主要網址的原因", async () => {
+    const r = await load({ [MODEL]: fixture.model, [URLS[0]]: 503, [URLS[1]]: doc() });
+    expect(r.origin).toBe("network");
+    expect(r.via).toBe("備援");
+    expect(r.error).toMatch(/主要網址：伺服器回應 HTTP 503/);
+  });
+
+  it("暫時資料格式錯誤、或伺服器從沒抓成功過，都換下一個網址", async () => {
+    const bad = doc();
+    bad.events = [{ ...bad.events[0], source: "<img>" as never }];
+    const r = await load({ [MODEL]: fixture.model, [URLS[0]]: bad, [URLS[1]]: doc({ updated_at: null }) });
+    expect(r.origin).toBe("base");
+    expect(r.error).toMatch(/主要網址：資料格式錯誤/);
+    expect(r.error).toMatch(/備援網址：資料格式錯誤：伺服器還沒有成功抓到任何地震資料/);
+  });
+
+  it("兩個網址都連不上：退回上次成功的資料", async () => {
     const st = new MemStorage();
-    await loadFeed(okFetch(real()), st);
-    const r = await loadFeed(downFetch, st);
+    await load({ [MODEL]: fixture.model, [URLS[0]]: doc() }, st);
+    const r = await load({ [MODEL]: fixture.model }, st);
     expect(r.origin).toBe("cache");
     expect(r.feed.mock).toBe(false);
-    expect(r.error).toBe("無法連線");
+    expect(r.error).toBe("主要網址：無法連線；備援網址：無法連線");
   });
 
-  it("格式錯誤：不採用，原因寫明是格式問題；沒有快取就用假資料", async () => {
-    const bad = real();
-    bad.recent[0].source = "EVIL" as never;
-    const r = await loadFeed(okFetch(bad), new MemStorage());
+  it("連不上而且沒有上次的資料：只用正式目錄算，明確標示近期地震沒有算進去", async () => {
+    const r = await load({ [MODEL]: fixture.model }, null);
+    expect(r.origin).toBe("base");
+    expect(r.feed.mock).toBe(false);
+    expect(r.feed.issued_at).toBe("2026-11-22T08:15:00Z");
+    expect(r.feed.data_status.n_provisional).toBe(0);
+    expect(r.feed.data_status.warnings?.[0]).toMatch(/之後發生的地震沒有算進去/);
+  });
+
+  it("模型檔也載入不了：才用示意用假資料", async () => {
+    const r = await load({ [MODEL]: 404, [URLS[0]]: doc() }, null);
     expect(r.origin).toBe("mock");
     expect(r.feed.mock).toBe(true);
-    expect(r.error).toMatch(/資料格式錯誤/);
+    expect(r.error).toMatch(/模型檔：伺服器回應 HTTP 404/);
   });
 
-  it("HTTP 錯誤也算失敗", async () => {
-    const f = (async () => new Response("not found", { status: 404 })) as unknown as typeof fetch;
-    const r = await loadFeed(f, null);
+  it("沒有給網址時（舊的呼叫方式）也能退回：全部連不上就用假資料", async () => {
+    const r = await loadFeed(downFetch, null, URLS, MODEL, NOW);
     expect(r.origin).toBe("mock");
-    expect(r.error).toMatch(/404/);
+    expect(r.error).toMatch(/模型檔：無法連線/);
+  });
+});
+
+describe("data_status.warnings", () => {
+  it("只接受字串、限制筆數與長度（只當純文字顯示）", () => {
+    const f = real();
+    f.data_status.warnings = Array.from({ length: 20 }, (_, i) => `提醒 ${i} ${"長".repeat(400)}`);
+    const v = validateFeed(f);
+    expect(v.data_status.warnings).toHaveLength(12);
+    expect(v.data_status.warnings![0].length).toBe(300);
+    expect(() => validateFeed({ ...f, data_status: { ...f.data_status, warnings: [1] } })).toThrow(/warnings/);
+    expect(validateFeed({ ...f, data_status: { ...f.data_status, warnings: undefined } }).data_status.warnings).toBeUndefined();
   });
 });
 

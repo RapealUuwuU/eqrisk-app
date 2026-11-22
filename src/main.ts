@@ -1,4 +1,4 @@
-// 進入點：hash 路由（GitHub Pages 不必設定伺服器轉址）、事件委派、定位、PWA。
+// 進入點：hash 路由（靜態網站不必設定伺服器轉址）、事件委派、定位、PWA。
 //
 // 畫面的更新方式很單純：狀態（s）一變就整頁重畫。為了不讓「整頁重畫」打斷使用者，render() 會保留
 // 展開中的摺疊區、輸入到一半的文字與鍵盤焦點；地圖則由 ui/map.ts 自己留著，不跟著重建。
@@ -228,6 +228,8 @@ function feedBar(): string {
     return `<div class="mockbar">無法取得模型資料（${esc(st.error ?? "原因不明")}）：以下是示意用假資料，不是真實機率</div>`;
   if (f.mock) return `<div class="mockbar">雛型：所有數字都是假資料，只用來試操作</div>`;
   const h = staleHours(f);
+  if (st?.origin === "base")
+    return `<div class="mockbar">無法取得最新的地震資料（${esc(st.error ?? "原因不明")}）：目前只用正式地震目錄計算，之後發生的地震沒有算進去，數字可能明顯偏低</div>`;
   if (st?.origin === "cache")
     return `<div class="mockbar">${h ? "資料已過期・" : ""}目前顯示上次取得的資料（${twTime(f.issued_at)} 發布）${st.error ? `：${esc(st.error)}` : ""}</div>`;
   if (h) return `<div class="mockbar">資料已 ${h < 48 ? `${Math.round(h)} 小時` : `${Math.round(h / 24)} 天`}沒有更新（最後發布 ${twTime(f.issued_at)}），數字可能過時</div>`;
@@ -258,7 +260,7 @@ async function refreshFeed() {
   // 畫面上已經有這次開啟時下載到的資料，這次失敗就保留它，不要換成更舊的快取或假資料
   if (r.origin !== "network" && s.feedStatus?.origin === "network") return;
   s.feed = r.feed;
-  s.feedStatus = { origin: r.origin, error: r.error };
+  s.feedStatus = { origin: r.origin, error: r.error, computeMs: r.computeMs, via: r.via };
   render();
   nameEpicenter();
   void evaluateNotifications();

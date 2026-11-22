@@ -12,6 +12,18 @@ import { TOWN_TOLERANCE_M } from "../geo/towns";
 const REPO_URL = "https://github.com/Azazelowo/earthquake-risk-app";
 const MODEL_REPO_URL = "https://github.com/Azazelowo/earthquake-risk-project";
 
+/** 暫時資料從哪裡來、手機計算花多久（只有剛下載並算好的資料才有）；歷史回放與假資料不顯示 */
+function feedSourceRows(s: State): string {
+  const st = s.feedStatus;
+  if (s.history || s.feed.mock || !st) return "";
+  const origin = st.origin === "network" ? `Cloudflare（${esc(st.via ?? "主要")}網址）${st.error ? `；${esc(st.error)}` : ""}`
+    : st.origin === "cache" ? `沒有連上，顯示上次取得的資料${st.error ? `（${esc(st.error)}）` : ""}`
+    : st.origin === "base" ? `取不到，只用正式目錄計算${st.error ? `（${esc(st.error)}）` : ""}`
+    : "—";
+  const ms = typeof st.computeMs === "number" ? `${st.computeMs < 10 ? st.computeMs.toFixed(1) : Math.round(st.computeMs)} 毫秒（在這支手機上算 ${s.feed.cells.lat.length} 格 × ${s.feed.horizons_days.length} 個時間長度）` : "—";
+  return `<tr><th>暫時地震資料</th><td>${origin}</td></tr><tr><th>手機計算耗時</th><td>${ms}</td></tr>`;
+}
+
 /** 「目前這組條件」的提醒：首頁不顯示，集中在這裡 */
 export function conditionNotes(s: State): string[] {
   const f = s.feed, c = s.cond;
@@ -23,6 +35,8 @@ export function conditionNotes(s: State): string[] {
   if (c.radiusKm < f.grid.deg * 111) notes.push(`範圍比模型的一格（約 ${Math.round(f.grid.deg * 111)} km）還小：是把那一格的機率依面積比例分配，不代表模型能分辨這麼細。`);
   const under = undercountAt(f, c.T);
   if (under) notes.push(`最近 ${esc(String(f.data_status.gap_days))} 天是暫時資料（小地震不完整），「現在」的機率可能低估最多約 ${Math.round(under * 100)}%。`);
+  // 資料來源的提醒（例：某個來源太久沒有更新成功）：和條件無關，但會影響每一個數字
+  for (const w of f.data_status.warnings ?? []) notes.push(w);
   return notes;
 }
 
@@ -149,6 +163,7 @@ export function renderInfo(s: State, backHref: string, notifyHtml = ""): string 
         <tr><th>正式目錄到</th><td>${twTime(ds.catalog_end)}</td></tr>
         <tr><th>之後的暫時資料</th><td>${esc(String(ds.gap_days))} 天、${esc(String(ds.n_provisional))} 筆（${esc(ds.sources.join("、"))}）</td></tr>
         <tr><th>可能低估</th><td>${Object.entries(ds.undercount_by_horizon).map(([k, v]) => `${timeLabel(+k)} 最多約 ${Math.round(v * 100)}%`).join("、") || "—"}</td></tr>
+        ${feedSourceRows(s)}
         <tr><th>模型範圍</th><td>北緯 ${f.grid.lat_min}–${f.grid.lat_max}°、東經 ${f.grid.lon_min}–${f.grid.lon_max}°，每格 ${f.grid.deg}°（約 ${Math.round(f.grid.deg * 111)} km）</td></tr>
       </table>
     </section>

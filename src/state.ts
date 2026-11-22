@@ -41,7 +41,8 @@ export interface State {
   /** 地圖全螢幕（不儲存） */
   mapFull: boolean;
   /** 資料從哪裡來：loading＝第一次下載中；network＝最新；cache＝上次成功的資料（離線或下載失敗）；mock＝示意用假資料 */
-  feedStatus?: { origin: "loading" | "network" | "cache" | "mock"; error: string | null };
+  /** computeMs：這次在手機上算 Feed 花的時間；via：暫時資料從哪個網址取得（主要／備援） */
+  feedStatus?: { origin: "loading" | "network" | "cache" | "base" | "mock"; error: string | null; computeMs?: number | null; via?: string | null };
   /** 即時地震列表（ExpTech 地震報告，只顯示、不進入風險計算）；不儲存 */
   quakes?: { status: "loading" | "ok" | "error"; list: Quake[]; error: string | null; at: number | null };
   /**
