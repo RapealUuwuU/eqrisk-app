@@ -5,12 +5,12 @@
  * 用法：在 <body> 開頭放
  *   <script src="/eq-nav.js" data-current="home|verify|predict|app"></script>
  *
- * 連結在執行時決定：在 localhost 上（離線包）用各平台的埠，其他情況用線上網址，
+ * 連結在執行時決定：在 localhost 的 4173／4174／4175 埠（離線包）用各平台的埠，其他情況（含 APK 的 https://localhost）用線上網址，
  * 所以同一份檔案線上、離線都能用，不需要建置變數。沒有相依套件，不送出任何資料。
  */
 (function () {
   'use strict';
-  var VERSION = '1';
+  var VERSION = '2';
   var ITEMS = [
     { id: 'home', label: '真的假的？', online: 'https://eq-showcase.i-can-predict-quakes.workers.dev/', port: 4175, path: '/' },
     { id: 'verify', label: '彙整驗證', online: 'https://eq-showcase.i-can-predict-quakes.workers.dev/verify/', port: 4175, path: '/verify/' },
@@ -35,7 +35,9 @@
   var script = document.currentScript;
   var current = script ? script.getAttribute('data-current') : null;
   var host = location.hostname; // IPv6 comes back bracketed, e.g. "[::1]"
-  var offline = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+  var local = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+  // 只有離線包的三個埠才算離線包。Android APK（Capacitor）的網址是 https://localhost/（沒有埠），要用線上網址。
+  var offline = local && (location.port === '4173' || location.port === '4174' || location.port === '4175');
 
   function hrefOf(item) {
     return offline ? location.protocol + '//' + host + ':' + item.port + item.path : item.online;
@@ -66,6 +68,12 @@
     }
     nav.appendChild(ul);
     document.body.insertBefore(nav, document.body.firstChild);
+    // 窄螢幕放不下四項時，把目前所在的那一項捲進畫面（只捲導覽列本身，不動整頁）
+    var here = ul.querySelector('a[aria-current="page"]');
+    if (here && ul.scrollWidth > ul.clientWidth) {
+      var li = here.parentNode;
+      ul.scrollLeft = Math.max(0, li.offsetLeft + li.offsetWidth - ul.clientWidth + 8);
+    }
   }
 
   if (document.body) mount();
