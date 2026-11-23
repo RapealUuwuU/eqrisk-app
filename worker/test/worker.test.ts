@@ -5,7 +5,7 @@ import worker, { archiveKey, rawKey, RAW_TTL_S, runSource, slotSource, SLOT_MS }
 import { parseCwaJson, parseCwaTime, parseUsgsCsv, usgsUrl, CWA_CAP, CWA_FAST_CHARS } from "../src/sources";
 import { parseState, publicDoc, STATE_KEY, LOG_MAX } from "../src/state";
 import { SEED_EVENTS } from "../src/seed";
-import { FORECASTS_KEY, handleRequest } from "../src/http";
+import { FORECASTS_KEY, handleRequest, RUMORS_KEY } from "../src/http";
 import type { Env, KV } from "../src/types";
 import { buildFeed, validateEventsDoc, validateModel } from "../../src/data/model";
 
@@ -236,6 +236,25 @@ describe("排程：輪流抓、累積、失敗不丟資料", () => {
     const t = await get("/v1/forecasts/proofs/2026-11-24T004500Z/freetsa.tsr");
     expect(t.headers.get("Content-Type")).toBe("application/timestamp-reply");
     expect(new Uint8Array(await t.arrayBuffer())).toEqual(tsr);
+  });
+  it("謠言計分（唯讀）：index 有大小與 SHA-256；只提供 scores.json、stats.json；沒上傳時 404", async () => {
+    const e = env();
+    const get = (p: string, init?: RequestInit) => handleRequest(new Request(`https://w.example${p}`, init), e, "worker");
+    expect((await get("/v1/rumors/index.json")).status).toBe(404);
+    const scores = '{"items":[{"text":"花蓮會有大地震","hit":false}]}\n';
+    e.EVENTS.data.set(RUMORS_KEY, JSON.stringify({ version: 1, uploaded_at: "2026-11-24T01:00:00Z", source: "local",
+      files: { "scores.json": scores, "stats.json": "{}", "secret.txt": "x" }, sha256: { "scores.json": "aa", "stats.json": "bb" } }));
+    const idx = await get("/v1/rumors/index.json");
+    expect(idx.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    const body = JSON.parse(await idx.text());
+    expect(body.files).toEqual([
+      { path: "scores.json", bytes: new TextEncoder().encode(scores).length, sha256: "aa" },
+      { path: "stats.json", bytes: 2, sha256: "bb" },
+    ]);
+    expect(await (await get("/v1/rumors/scores.json")).text()).toBe(scores);
+    expect((await get("/v1/rumors/secret.txt")).status).toBe(404);
+    expect((await get("/v1/rumors/index.json", { method: "POST", body: "x" })).status).toBe(405);
+    expect((await handleRequest(new Request("https://p.example/v1/rumors/index.json"), e, "pages")).status).toBe(404);
   });
   it("抓取紀錄只留最近 LOG_MAX 筆；KV 裡的值壞掉時從空的開始", async () => {
     const e = env();

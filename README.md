@@ -107,6 +107,8 @@ Cloudflare 帳號由專案擁有者自己註冊（免費方案即可）。以下
   4. `npm run pages:deploy`；需要的話重新打包 APK。
 - **一鍵部署網站**：`npm run deploy:all`（`scripts/deploy-all.ps1`）依序建置並上傳 APP 網頁版、「我也會地震預測」（用該倉庫 HEAD 的乾淨副本，不會帶到沒提交的修改）、展示站（資料夾建好後），最後檢查線上 `index.html` 引用的 JS 和本機建置的一樣（檔名與 SHA-256）。`-Only app,icp` 只做其中幾個；`-Worker` 另外部署 Worker；`-CheckOnly` 只檢查（每次建置都會寫入建置時間，所以重新建置過的 dist 一定和線上不同）。
 - **每日備份（給預報卡速判）**：Worker 每天第一次排程把整個狀態存成 `/v1/archive/<YYYY-MM-DD>.json`（永久保留），各來源當天第一次的原始回應存成 `/v1/raw/<YYYY-MM-DD>/<usgs|cwa_a0015|cwa_a0016>`（120 天後自動刪除）；目前完整狀態在 `/v1/archive/current.json`。破專題的 `app/worker_feed.py` 讀這些。用 KV 不用 R2：R2 要先加付款方式才能啟用。
+- **預報卡與謠言計分（唯讀）**：`/v1/forecasts/`（本機 `E:\eq-forecast-local\upload_forecasts.py`，每小時排程後呼叫，內容沒變不寫）與 `/v1/rumors/`（`upload_rumors.py`，謠言收集的 `pipeline.py` 每週呼叫一次，只送 `scores.json`、`stats.json`）。
+- **KV 寫入次數（免費方案每天 1,000 次，2026-11-24 記錄）**：Worker 排程每天約 292 次（state 288＋每日備份 4）；預報卡上傳每天最多 24 次（每小時一次、內容沒變不寫）；謠言計分每週最多 1 次。合計每天最多約 317 次。讀取每天上限 10 萬次，回應有 60–300 秒快取。
 - **會讓更新停掉的事**：Cloudflare 帳號或 Worker 被停用、KV 被刪除、CWA 授權碼失效（只剩 USGS，ⓘ 頁會提醒）。發生時 APP 一小時後顯示「資料已過期」，數字仍用上次的資料。
 
 ## Android APP（APK）

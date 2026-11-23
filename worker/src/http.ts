@@ -40,13 +40,14 @@ export async function handleRequest(req: Request, env: Env, via: "worker" | "pag
   }
   // 每日備份（只在 Worker 提供；Pages 只當 events.json 的備援）：給 GitHub 上的每日預報（速判）讀抓取紀錄
   if (via === "worker") {
-    const res = (await archiveResponse(url.pathname, env)) ?? (await forecastsResponse(url.pathname, env));
+    const res = (await archiveResponse(url.pathname, env)) ?? (await forecastsResponse(url.pathname, env))
+      ?? (await rumorsResponse(url.pathname, env));
     if (res) return res;
   }
   if (url.pathname === "/" && via === "worker")
     return new Response("eqrisk events worker：GET /v1/events.json（暫時地震清單）、/v1/status.json（抓取狀態）、" +
       "/v1/archive/current.json、/v1/archive/<YYYY-MM-DD>.json（每日快照）、/v1/raw/<YYYY-MM-DD>/<usgs|cwa_a0015|cwa_a0016>（每日原始回應）、" +
-      "/v1/forecasts/index.json（預報卡登記簿、速判裁決、計分）\n", {
+      "/v1/forecasts/index.json（預報卡登記簿、速判裁決、計分）、/v1/rumors/index.json（地震謠言計分）\n", {
       headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS },
     });
   return json({ error: "not found" }, 404, 0);
@@ -158,6 +159,48 @@ async function forecastsResponse(path: string, env: Env): Promise<Response | nul
   }
   if (!Object.prototype.hasOwnProperty.call(b.files, rel)) return json({ error: "not found" }, 404, 60);
   return raw(b.files[rel], type, 300);
+}
+
+/** 謠言計分在 KV 的鍵：本機 E:\eq-forecast-local\upload_rumors.py 每週上傳一次（展示站「彙整驗證」讀） */
+export const RUMORS_KEY = "rumors:bundle";
+/** 只提供這兩個檔（上傳腳本也只送這兩個） */
+export const RUMOR_FILES = ["scores.json", "stats.json"] as const;
+
+/** 上傳的一包：檔名 → 原文，以及上傳時算好的 SHA-256（展示站可比對） */
+export interface RumorsBundle {
+  version: 1;
+  uploaded_at: string;
+  source: string;
+  files: Record<string, string>;
+  sha256: Record<string, string>;
+}
+
+/**
+ * 地震謠言計分（唯讀，2026-11-24 加，使用者決定「資料放 Cloudflare，不再 commit」）：
+ *   /v1/rumors/index.json：上傳時間、來源、檔案清單（大小、SHA-256）
+ *   /v1/rumors/scores.json、/v1/rumors/stats.json：原文
+ * 只能讀；上傳走 wrangler（要 Cloudflare 帳號登入）。CORS 和其他路徑一樣是 *。
+ */
+async function rumorsResponse(path: string, env: Env): Promise<Response | null> {
+  if (!path.startsWith("/v1/rumors/")) return null;
+  const text = await env.EVENTS.get(RUMORS_KEY);
+  if (!text) return json({ error: "謠言資料還沒有上傳" }, 404, 60);
+  let b: RumorsBundle;
+  try {
+    b = JSON.parse(text) as RumorsBundle;
+  } catch {
+    return json({ error: "謠言資料損毀" }, 500, 0);
+  }
+  const rel = path.slice("/v1/rumors/".length);
+  const has = (f: string) => Object.prototype.hasOwnProperty.call(b.files ?? {}, f);
+  if (rel === "index.json") {
+    return json({
+      version: 1, uploaded_at: b.uploaded_at, source: b.source,
+      files: RUMOR_FILES.filter(has).map((f) => ({ path: f, bytes: new TextEncoder().encode(b.files[f]).length, sha256: b.sha256?.[f] ?? null })),
+    }, 200, 300);
+  }
+  if (!(RUMOR_FILES as readonly string[]).includes(rel) || !has(rel)) return json({ error: "not found" }, 404, 60);
+  return raw(b.files[rel], "application/json; charset=utf-8", 300);
 }
 
 function raw(text: string, type: string, maxAge: number): Response {
