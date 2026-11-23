@@ -124,10 +124,21 @@ export function parseCwaTime(s: unknown): number {
 }
 
 /** pandas Timestamp.isoformat()（不帶時區）：沒有編號的報告用它當編號 */
-function pandasIso(ms: number): string {
+export function pandasIso(ms: number): string {
   const s = new Date(ms).toISOString();
   const frac = ms % 1000;
   return frac ? `${s.slice(0, 19)}.${String(frac).padStart(3, "0")}000` : s.slice(0, 19);
+}
+
+/**
+ * CWA 報告的累積用編號（和破專題 live_update.cwa_source_id 相同）。小區域有感報告沒有編號，
+ * EarthquakeNo 都是「民國年＋000」（例 115000）；只用編號會讓同一年的小區域報告互相覆蓋、只剩一筆，
+ * 所以結尾 000 的報告加上發生時間（UTC）。
+ */
+export function cwaSourceId(dataset: string, no: unknown, tMs: number): string {
+  if (no === undefined || no === null) return `${dataset}:${pandasIso(tMs)}`;
+  const s = String(no);
+  return s.endsWith("000") ? `${dataset}:${s}:${pandasIso(tMs)}` : `${dataset}:${s}`;
 }
 
 /** 超過這個長度的 CWA 回應改用快速擷取（大地震後每份報告附幾百個測站，整份 JSON.parse 約 10 ms） */
@@ -210,8 +221,7 @@ export function parseCwaJson(text: string, dataset: string, fast = text.length >
       const depth = "FocalDepth" in info ? pyFloat(info.FocalDepth) : Number.NaN;
       const ml = pyFloat(mag.MagnitudeValue);
       if (![lat, lon, ml].every(Number.isFinite)) continue;
-      const no = eq.EarthquakeNo;
-      const id = `${dataset}:${no === undefined || no === null ? pandasIso(t) : String(no)}`;
+      const id = cwaSourceId(dataset, eq.EarthquakeNo, t);
       out.push({ id, source: "CWA", time: iso(t), lat, lon, depth: Number.isFinite(depth) ? depth : null, ml });
     } catch {
       continue;

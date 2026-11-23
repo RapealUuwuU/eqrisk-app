@@ -15,8 +15,14 @@ export function slotSource(scheduledTime: number): SourceKey {
   return SOURCE_KEYS[Math.floor(scheduledTime / SLOT_MS) % SOURCE_KEYS.length];
 }
 
+/**
+ * Cloudflare 的執行環境裡，把全域 fetch 存成變數再呼叫會丟出「Illegal invocation」（this 不對），
+ * 所以預設值包一層箭頭函式，呼叫時仍是 globalThis.fetch(...)。
+ */
+const globalFetch: typeof fetch = (input, init) => fetch(input, init);
+
 /** 抓一個來源並寫回 KV。回傳這次的結果（測試與 wrangler dev 的 log 用） */
-export async function runSource(key: SourceKey, env: Env, now: number, fetchFn: typeof fetch = fetch): Promise<string> {
+export async function runSource(key: SourceKey, env: Env, now: number, fetchFn: typeof fetch = globalFetch): Promise<string> {
   const st = parseState(await env.EVENTS.get(STATE_KEY));
   if (env.CATALOG_END) st.catalog_end = env.CATALOG_END;
   const s = st.sources[key];
@@ -34,7 +40,11 @@ export async function runSource(key: SourceKey, env: Env, now: number, fetchFn: 
       result = `${key}：沒有 CWA_API_KEY，略過`;
     } else {
       const got = await fetchCwa(fetchFn, CWA_DATASETS[key], env.CWA_API_KEY);
-      recordOk(s, got, nowIso, got.length >= CWA_CAP);
+      // CWA 永遠回傳最新 16 筆，回滿 16 筆本身不代表漏抓；只有 16 筆全都比上次成功抓取還新，
+      // 中間才可能有報告來不及抓到（大地震後報告很多時）
+      const prevOk = s.status.last_ok_at ? Date.parse(s.status.last_ok_at) : null;
+      const oldest = Math.min(...got.map((x) => Date.parse(x.time)));
+      recordOk(s, got, nowIso, got.length >= CWA_CAP && prevOk !== null && oldest > prevOk);
       result = `${key}：${got.length} 筆`;
     }
   } catch (e) {

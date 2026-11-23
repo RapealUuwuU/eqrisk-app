@@ -4,7 +4,7 @@
 // （和破專題 live_update.accumulate 相同：同一個編號以最新抓到的為準）。
 // 為什麼只存一個 KV 鍵：KV 免費方案每天只能寫 1000 次；每次排程只寫一次（每 5 分鐘一次＝每天 288 次）。
 import type { EventsDoc, SourceStatus, StoredEvent } from "../../src/core/events";
-import type { Parsed } from "./sources";
+import { pandasIso, type Parsed } from "./sources";
 import { SEED_EVENTS } from "./seed";
 
 export const STATE_KEY = "state";
@@ -66,6 +66,20 @@ export function seededState(): State {
   return st;
 }
 
+const LEGACY_UNNUMBERED = /^(E-A\d{4}-\d{3}):(\d+000)$/;
+
+/** 2026-11-22 以前存的「沒有編號」報告（例 E-A0016-001:115000）改成 cwaSourceId 的新格式（加上發生時間） */
+export function migrateIds(events: Record<string, StoredEvent>): Record<string, StoredEvent> {
+  const out: Record<string, StoredEvent> = {};
+  for (const [id, e] of Object.entries(events)) {
+    const t = Date.parse(e.time);
+    const newId = LEGACY_UNNUMBERED.test(id) && Number.isFinite(t) ? `${id}:${pandasIso(t)}` : id;
+    const prev = out[newId];
+    if (!prev || Date.parse(e.fetched_at) >= Date.parse(prev.fetched_at)) out[newId] = { ...e, id: newId };
+  }
+  return out;
+}
+
 /** 讀 KV 的狀態；沒有時從 seed 開始，壞掉時從空的開始（壞掉的值不會讓 Worker 停擺） */
 export function parseState(text: string | null): State {
   if (!text) return seededState();
@@ -77,7 +91,7 @@ export function parseState(text: string | null): State {
     for (const k of SOURCE_KEYS) {
       const s = raw.sources?.[k];
       if (!s) continue;
-      st.sources[k] = { status: { ...st.sources[k].status, ...s.status, label: SOURCE_LABELS[k] }, events: s.events ?? {}, log: s.log ?? [] };
+      st.sources[k] = { status: { ...st.sources[k].status, ...s.status, label: SOURCE_LABELS[k] }, events: migrateIds(s.events ?? {}), log: s.log ?? [] };
     }
   } catch {
     /* 從空的開始 */

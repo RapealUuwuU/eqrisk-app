@@ -31,7 +31,7 @@ export interface SourceStatus {
   error: string | null;
   /** 最近一次成功時回傳的筆數 */
   n_last: number;
-  /** CWA 每個資料集只回傳最新 16 筆：回滿 16 筆時，可能有更早的報告來不及抓到 */
+  /** CWA 每個資料集只回傳最新 16 筆：回滿 16 筆、而且全都比上次成功抓取還新時，中間可能有報告來不及抓到 */
   cap_hit: boolean;
 }
 

@@ -161,7 +161,7 @@ export function renderInfo(s: State, backHref: string, notifyHtml = ""): string 
         <tr><th>模型發布時間</th><td>${twTime(f.issued_at)}（${ago(f.issued_at)}）</td></tr>
         <tr><th>正式目錄到</th><td>${twTime(ds.catalog_end)}</td></tr>
         <tr><th>之後的暫時資料</th><td>${esc(String(ds.gap_days))} 天、${esc(String(ds.n_provisional))} 筆（${esc(ds.sources.join("、"))}）</td></tr>
-        <tr><th>可能低估</th><td>${Object.entries(ds.undercount_by_horizon).map(([k, v]) => `${timeLabel(+k)} 最多約 ${Math.round(v * 100)}%`).join("、") || "—"}</td></tr>
+        <tr><th>可能低估</th><td>${Object.entries(ds.undercount_by_horizon).sort((a, b) => +a[0] - +b[0]).map(([k, v]) => `${timeLabel(+k)} 最多約 ${Math.round(v * 100)}%`).join("、") || "—"}</td></tr>
         ${feedSourceRows(s)}
         <tr><th>模型範圍</th><td>北緯 ${f.grid.lat_min}–${f.grid.lat_max}°、東經 ${f.grid.lon_min}–${f.grid.lon_max}°，每格 ${f.grid.deg}°（約 ${Math.round(f.grid.deg * 111)} km）</td></tr>
       </table>

@@ -105,14 +105,41 @@ describe("排程：輪流抓、累積、失敗不丟資料", () => {
     expect(up.calls.find((c) => c.url.includes("usgs"))!.auth).toBeNull();
   });
 
-  it("CWA 只留最新 16 筆：滾出去的舊報告仍保留；回滿 16 筆時標示可能漏抓", async () => {
+  it("CWA 只留最新 16 筆：滾出去的舊報告仍保留；16 筆全都比上次抓取還新時才標示可能漏抓", async () => {
     const e = env();
     await runSource("cwa_a0015", e, Date.parse("2026-11-22T08:00:00Z"), upstream({ cwa: { "E-A0015-001": cwaBody(CWA_CAP, 115100) } }).fn);
+    expect(parseState(await e.EVENTS.get(STATE_KEY)).sources.cwa_a0015.status.cap_hit).toBe(false); // 第一次：無從判斷，不提醒
     await runSource("cwa_a0015", e, Date.parse("2026-11-22T08:15:00Z"), upstream({ cwa: { "E-A0015-001": cwaBody(CWA_CAP, 115110) } }).fn);
     const st = parseState(await e.EVENTS.get(STATE_KEY));
     const own = Object.keys(st.sources.cwa_a0015.events).filter((id) => id.startsWith("E-A0015-001:1151"));
     expect(own).toHaveLength(26); // 115100–115125
-    expect(st.sources.cwa_a0015.status.cap_hit).toBe(true);
+    expect(st.sources.cwa_a0015.status.cap_hit).toBe(false); // 和上次的有重疊：沒有漏
+    // 大地震後：16 筆全都發生在上次抓取（08:15）之後 → 中間可能有報告來不及抓到
+    const burst = JSON.stringify({ records: { Earthquake: Array.from({ length: CWA_CAP }, (_, k) => ({ EarthquakeNo: 115200 + k,
+      EarthquakeInfo: { OriginTime: `2026-11-22 16:${String(16 + k).padStart(2, "0")}:00`, FocalDepth: 10,
+        Epicenter: { EpicenterLatitude: 23.9, EpicenterLongitude: 121.6 }, EarthquakeMagnitude: { MagnitudeValue: 4.5 } } })) } });
+    await runSource("cwa_a0015", e, Date.parse("2026-11-22T08:30:00Z"), upstream({ cwa: { "E-A0015-001": burst } }).fn);
+    expect(parseState(await e.EVENTS.get(STATE_KEY)).sources.cwa_a0015.status.cap_hit).toBe(true);
+  });
+
+  it("小區域報告沒有編號（都是 115000）：用發生時間區分，16 筆都留下；KV 裡的舊編號自動換成新格式", async () => {
+    const small = JSON.stringify({ records: { Earthquake: Array.from({ length: 16 }, (_, k) => ({
+      EarthquakeNo: 115000,
+      EarthquakeInfo: { OriginTime: `2026-11-${String(5 + k).padStart(2, "0")} 10:00:00`, FocalDepth: 8,
+        Epicenter: { EpicenterLatitude: 23.5, EpicenterLongitude: 121.3 }, EarthquakeMagnitude: { MagnitudeValue: 3.4 } },
+    })) } });
+    const e = env();
+    await runSource("cwa_a0016", e, Date.parse("2026-11-22T08:00:00Z"), upstream({ cwa: { "E-A0016-001": small } }).fn);
+    const ids = Object.keys(parseState(await e.EVENTS.get(STATE_KEY)).sources.cwa_a0016.events);
+    expect(ids.filter((id) => id.startsWith("E-A0016-001:115000:2026-11-"))).toHaveLength(17); // 16 筆＋搬家前的 1 筆
+    expect(ids).toContain("E-A0016-001:115000:2026-11-05T02:00:00");
+    // 舊格式（2026-11-22 部署當天存的）讀出來時換成新格式，和重新抓到的同一筆合併
+    const legacy = { version: 1, sources: { cwa_a0016: { status: {}, log: [], events: { "E-A0016-001:115000": {
+      id: "E-A0016-001:115000", source: "CWA", time: "2026-11-03T06:11:56.000Z", lat: 23.19, lon: 121.35, depth: 15.3, ml: 3.7,
+      fetched_at: "2026-11-22T14:25:01.086Z" } } } } };
+    const st = parseState(JSON.stringify(legacy));
+    expect(Object.keys(st.sources.cwa_a0016.events)).toEqual(["E-A0016-001:115000:2026-11-03T06:11:56"]);
+    expect(st.sources.cwa_a0016.events["E-A0016-001:115000:2026-11-03T06:11:56"].id).toBe("E-A0016-001:115000:2026-11-03T06:11:56");
   });
 
   it("抓取失敗：記下原因，已累積的事件與上次成功時間都保留", async () => {

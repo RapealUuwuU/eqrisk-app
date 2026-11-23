@@ -25,7 +25,7 @@ export const SEED_EVENTS: StoredEvent[] = [
   { id: "E-A0015-001:115075", source: "CWA", time: "2026-11-01T08:20:07.000Z", lat: 24.89, lon: 122.11, depth: 119.5, ml: 5.6, fetched_at: "2026-11-20T17:42:54.000Z" },
   { id: "us7000tunq", source: "USGS", time: "2026-11-01T08:20:07.000Z", lat: 24.8987, lon: 122.075, depth: 123.592, ml: 4.9, fetched_at: "2026-11-20T17:42:54.000Z" },
   { id: "us7000tutf", source: "USGS", time: "2026-11-02T02:23:08.000Z", lat: 24.2782, lon: 122.2017, depth: 59.124, ml: 4.1, fetched_at: "2026-11-20T17:42:54.000Z" },
-  { id: "E-A0016-001:115000", source: "CWA", time: "2026-11-03T06:11:56.000Z", lat: 23.19, lon: 121.35, depth: 15.3, ml: 3.7, fetched_at: "2026-11-20T17:42:54.000Z" },
+  { id: "E-A0016-001:115000:2026-11-03T06:11:56", source: "CWA", time: "2026-11-03T06:11:56.000Z", lat: 23.19, lon: 121.35, depth: 15.3, ml: 3.7, fetched_at: "2026-11-20T17:42:54.000Z" },
   { id: "us7000tva4", source: "USGS", time: "2026-11-03T15:22:04.000Z", lat: 24.4281, lon: 121.8693, depth: 12.86, ml: 4.3, fetched_at: "2026-11-20T17:42:54.000Z" },
   { id: "E-A0015-001:115076", source: "CWA", time: "2026-11-03T15:22:05.000Z", lat: 24.44, lon: 121.84, depth: 15.2, ml: 4.5, fetched_at: "2026-11-20T17:42:54.000Z" },
   { id: "us7000twdk", source: "USGS", time: "2026-11-06T00:37:40.000Z", lat: 22.662, lon: 121.1634, depth: 10.0, ml: 4.2, fetched_at: "2026-11-20T17:42:54.000Z" },

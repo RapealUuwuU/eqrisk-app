@@ -287,7 +287,7 @@ P(範圍)     = 1 − exp(−N(範圍))                卜瓦松：至少一次<
   </div></details>
   <details class="fold"><summary>資料狀態</summary><div class="fold-body">
     <p>正式目錄到 ${twTime(f.data_status.catalog_end)}；之後 ${esc(String(f.data_status.gap_days))} 天用 ${esc(f.data_status.sources.join("、"))} 暫時補了 ${esc(String(f.data_status.n_provisional))} 筆。</p>
-    <p>缺口評估（現在的總數可能低估最多）：${Object.entries(f.data_status.undercount_by_horizon).map(([k, v]) => `${tl(+k)} ${Math.round(v * 100)}%`).join("、")}</p>
+    <p>缺口評估（現在的總數可能低估最多）：${Object.entries(f.data_status.undercount_by_horizon).sort((a, b) => +a[0] - +b[0]).map(([k, v]) => `${tl(+k)} ${Math.round(v * 100)}%`).join("、")}</p>
   </div></details>`;
 }
 

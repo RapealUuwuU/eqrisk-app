@@ -1,7 +1,7 @@
 {
   "name": "earthquake-risk-app",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,8 @@
     "worker:dev": "wrangler dev -c worker/wrangler.toml --test-scheduled",
     "worker:deploy": "wrangler deploy -c worker/wrangler.toml",
     "worker:tail": "wrangler tail -c worker/wrangler.toml",
-    "pages:deploy": "npm run build && wrangler pages deploy --branch main --commit-dirty=true"
+    "pages:deploy": "npm run build && wrangler pages deploy --branch main --commit-dirty=true",
+    "apk": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-apk.ps1"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",

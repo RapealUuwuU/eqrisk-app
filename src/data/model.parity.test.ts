@@ -3,8 +3,9 @@
 // 必須和 export_feed.build_feed 完全相同。對照資料由破專題 app/export_etas_parity.py 產生（AGENTS.md）。
 import { describe, expect, it } from "vitest";
 import fixture from "../core/__fixtures__/etas_parity.json";
+import live from "../core/__fixtures__/etas_live.json";
 import diskModel from "../../public/model/base_model.json";
-import { buildFeed, provisionalEvents, pyRound, validateModel, type BaseModel } from "./model";
+import { buildFeed, provisionalEvents, pyRound, validateEventsDoc, validateModel, type BaseModel } from "./model";
 import { decayedOmoriIntegral, legGauss, omoriIntegral, smooth } from "../core/etas";
 import type { EventsDoc, StoredEvent } from "../core/events";
 
@@ -33,32 +34,40 @@ const docOf = (c: Case): EventsDoc => ({
 });
 const modelOf = (c: Case): BaseModel => (c.params_override ? { ...model, params: { ...model.params, ...c.params_override } } : model);
 
+/** 同一份輸入，TS 的結果要和 Python 的答案相同：每格期望數（相對誤差 < 1e-9）、去重後的事件、資料狀態、近期地震 */
+function checkCase(c: Case, doc: EventsDoc) {
+  const m = modelOf(c);
+  const { feed } = buildFeed(m, doc);
+  expect(feed.issued_at).toBe(c.issued_at);
+  const t0us = Date.parse(c.issued_at) * 1000;
+  expect(provisionalEvents(m, doc, t0us).map((e) => e.id).sort()).toEqual(c.merged_ids);
+  for (const [name, mat] of [["n_full", c.n_full], ["n_bg", c.n_bg]] as const) {
+    if (!mat) continue;
+    const got = name === "n_full" ? feed.n_full : feed.n_bg;
+    expect(got.length).toBe(mat.length);
+    mat.forEach((row, i) => row.forEach((v, h) => close(got[i][h], v, `${name}[${i}][${h}]`)));
+  }
+  if (c.data_status) {
+    const { warnings: _w, ...ds } = feed.data_status;
+    expect(ds).toEqual(c.data_status);
+  }
+  if (c.recent) expect(feed.recent).toEqual(c.recent);
+}
+
 describe("手機端計算 ↔ 破專題 live_update（app/export_etas_parity.py）", () => {
   it("對照資料用的模型檔就是 public/model/base_model.json", () => {
     expect(fixture.generated_by).toContain("export_etas_parity.py");
     expect(diskModel).toEqual(fixture.model);
   });
 
-  for (const c of fixture.cases as unknown as Case[]) {
-    it(c.name, () => {
-      const m = modelOf(c);
-      const { feed } = buildFeed(m, docOf(c));
-      expect(feed.issued_at).toBe(c.issued_at);
-      const t0us = Date.parse(c.issued_at) * 1000;
-      expect(provisionalEvents(m, docOf(c), t0us).map((e) => e.id).sort()).toEqual(c.merged_ids);
-      for (const [name, mat] of [["n_full", c.n_full], ["n_bg", c.n_bg]] as const) {
-        if (!mat) continue;
-        const got = name === "n_full" ? feed.n_full : feed.n_bg;
-        expect(got.length).toBe(mat.length);
-        mat.forEach((row, i) => row.forEach((v, h) => close(got[i][h], v, `${name}[${i}][${h}]`)));
-      }
-      if (c.data_status) {
-        const { warnings: _w, ...ds } = feed.data_status;
-        expect(ds).toEqual(c.data_status);
-      }
-      if (c.recent) expect(feed.recent).toEqual(c.recent);
+  for (const c of fixture.cases as unknown as Case[]) it(c.name, () => checkCase(c, docOf(c)));
+
+  // Cloudflare 上的真資料（2026-11-22 部署後抓的 events.json 快照，`export_etas_parity.py --live`）
+  for (const c of live.cases as unknown as (Case & { doc: EventsDoc })[])
+    it(`線上真資料：${c.name}`, () => {
+      expect(live.model_catalog_end).toBe(model.catalog_end);
+      checkCase(c, validateEventsDoc(c.doc));
     });
-  }
 
   it("Python 的 round（剛好在中間時取偶數）", () => {
     expect(pyRound(4.25, 1)).toBe(4.2);

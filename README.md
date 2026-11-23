@@ -109,17 +109,16 @@ Cloudflare 帳號由專案擁有者自己註冊（免費方案即可）。以下
 
 ## Android APP（APK）
 
-用 Capacitor 8 把同一份網頁包成 Android APP（`android/`）。需要 JDK 21 與 Android SDK（platform 36、build-tools 35）。
+用 Capacitor 8 把同一份網頁包成 Android APP（`android/`）。需要 JDK 21（`%LOCALAPPDATA%\Programs\jdk-21.0.13.1+2`）與 Android SDK（`%LOCALAPPDATA%\Android\Sdk`：platform 36、build-tools 35）。
 
 ```powershell
-npm run build
-npx cap sync android
-cd android
-$env:JAVA_HOME = "$env:LOCALAPPDATA\Programs\jdk-21.0.13.1+2"
-.\gradlew.bat assembleDebug
+npm run apk
 ```
 
-- 產出：`android/app/build/outputs/apk/debug/app-debug.apk`。傳到手機後點開安裝（需要允許「安裝不明來源的應用程式」）。
+- `npm run apk`（`scripts/build-apk.ps1`）會依序：建置網頁 → `npx cap sync android` → Gradle 打包 → 複製成 `apk/eqrisk-<版本>-debug.apk`。**不要跳過前兩步**：APK 裡的網頁檔是同步當下從 `dist/` 複製的，跳過會包到舊的網頁（例如舊的資料網址）。
+- 第一次打包要下載 Gradle 與 Android 套件（約 600 MB，放在 `%USERPROFILE%\.gradle`），之後約 1–3 分鐘。
+- 專案路徑有中文，`android/gradle.properties` 設了 `android.overridePathCheck=true`。
+- 安裝：把 APK 傳到手機後點開（需要允許「安裝不明來源的應用程式」）。
 - 這是 debug 簽章的安裝檔，適合課堂展示與自己安裝；換一台電腦建置的版本，要先移除舊版才能安裝。要上架或長期發布時，用自己的金鑰簽 release 版（金鑰與密碼自己保管，不放進 repo）。
 - 圖示與啟動畫面由 `python scripts/make_android_icons.py` 從 `public/icons/` 產生。
 - APK 裡不註冊 service worker（檔案都在安裝檔裡）；程式更新要裝新版 APK，地震資料則和網頁版一樣自動更新。
