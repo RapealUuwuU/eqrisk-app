@@ -5,7 +5,7 @@ import worker, { archiveKey, rawKey, RAW_TTL_S, runSource, slotSource, SLOT_MS }
 import { parseCwaJson, parseCwaTime, parseUsgsCsv, usgsUrl, CWA_CAP, CWA_FAST_CHARS } from "../src/sources";
 import { parseState, publicDoc, STATE_KEY, LOG_MAX } from "../src/state";
 import { SEED_EVENTS } from "../src/seed";
-import { handleRequest } from "../src/http";
+import { FORECASTS_KEY, handleRequest } from "../src/http";
 import type { Env, KV } from "../src/types";
 import { buildFeed, validateEventsDoc, validateModel } from "../../src/data/model";
 
@@ -202,6 +202,28 @@ describe("排程：輪流抓、累積、失敗不丟資料", () => {
     expect((await get("/v1/raw/2026-11-22/other")).status).toBe(404);
     // Pages（備援）不提供備份
     expect((await handleRequest(new Request("https://p.example/v1/archive/current.json"), e, "pages")).status).toBe(404);
+  });
+  it("預報卡（唯讀）：index 列出檔案與雜湊鏈 head，檔案原文不變；沒上傳時 404；不能寫入", async () => {
+    const e = env();
+    const get = (p: string, init?: RequestInit) => handleRequest(new Request(`https://w.example${p}`, init), e, "worker");
+    expect((await get("/v1/forecasts/index.json")).status).toBe(404);
+    const line = '{"hash":"abc","issued_at":"2026-11-22T00:15:00Z","note":"中文"}\n';
+    e.EVENTS.data.set(FORECASTS_KEY, JSON.stringify({ version: 1, uploaded_at: "2026-11-23T12:00:00Z", source: "local", commit: "1234abc",
+      files: { "registry/2026-11.jsonl": line, "registry/head.json": '{"hash": "abc", "card_count": 378}', "scores/speed.json": "{}" } }));
+    const idx = await get("/v1/forecasts/index.json");
+    expect(idx.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    const body = JSON.parse(await idx.text());
+    expect(body.heads.registry).toEqual({ hash: "abc", card_count: 378 });
+    expect(body.heads.results_speed).toBeNull();
+    expect(body.files.map((f: { path: string }) => f.path)).toEqual(["registry/2026-11.jsonl", "registry/head.json", "scores/speed.json"]);
+    expect(body.files[0].bytes).toBe(new TextEncoder().encode(line).length);
+    const f = await get("/v1/forecasts/registry/2026-11.jsonl");
+    expect(f.headers.get("Content-Type")).toContain("ndjson");
+    expect(await f.text()).toBe(line);
+    expect((await get("/v1/forecasts/../state")).status).toBe(404);
+    expect((await get("/v1/forecasts/constructor")).status).toBe(404);
+    expect((await get("/v1/forecasts/index.json", { method: "POST", body: "x" })).status).toBe(405);
+    expect((await handleRequest(new Request("https://p.example/v1/forecasts/index.json"), e, "pages")).status).toBe(404);
   });
   it("抓取紀錄只留最近 LOG_MAX 筆；KV 裡的值壞掉時從空的開始", async () => {
     const e = env();

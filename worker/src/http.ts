@@ -40,11 +40,13 @@ export async function handleRequest(req: Request, env: Env, via: "worker" | "pag
   }
   // 每日備份（只在 Worker 提供；Pages 只當 events.json 的備援）：給 GitHub 上的每日預報（速判）讀抓取紀錄
   if (via === "worker") {
-    const res = await archiveResponse(url.pathname, env);
+    const res = (await archiveResponse(url.pathname, env)) ?? (await forecastsResponse(url.pathname, env));
     if (res) return res;
   }
   if (url.pathname === "/" && via === "worker")
-    return new Response("eqrisk events worker：GET /v1/events.json（暫時地震清單）、/v1/status.json（抓取狀態）\n", {
+    return new Response("eqrisk events worker：GET /v1/events.json（暫時地震清單）、/v1/status.json（抓取狀態）、" +
+      "/v1/archive/current.json、/v1/archive/<YYYY-MM-DD>.json（每日快照）、/v1/raw/<YYYY-MM-DD>/<usgs|cwa_a0015|cwa_a0016>（每日原始回應）、" +
+      "/v1/forecasts/index.json（預報卡登記簿、速判裁決、計分）\n", {
       headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS },
     });
   return json({ error: "not found" }, 404, 0);
@@ -73,6 +75,63 @@ async function archiveResponse(path: string, env: Env): Promise<Response | null>
     return text ? raw(text, type, 3600) : json({ error: "not found" }, 404, 60);
   }
   return null;
+}
+
+/** 預報卡資料在 KV 的鍵：停權期間由本機 E:\eq-forecast-local\upload_forecasts.py 上傳（GitHub 恢復後改由 GitHub 上傳） */
+export const FORECASTS_KEY = "forecasts:bundle";
+
+/** 上傳的一包：forecasts 分支裡要公開的檔案（路徑 → 原文）。原文一個字都不改，展示站才能在前端驗證雜湊鏈。 */
+export interface ForecastsBundle {
+  version: 1;
+  uploaded_at: string;
+  /** 從哪裡上傳：local（停權期間的本機替代）／github */
+  source: string;
+  /** forecasts 分支當時的提交 */
+  commit: string | null;
+  files: Record<string, string>;
+}
+
+const FORECAST_TYPES: Record<string, string> = {
+  ".jsonl": "application/x-ndjson; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
+};
+
+/**
+ * 預報卡（唯讀，2026-11-23 加）：
+ *   /v1/forecasts/index.json：上傳時間、來源、提交、檔案清單（大小），以及兩條雜湊鏈的 head
+ *     （登記簿 registry/head.json、速判裁決 results/speed/head.json；還沒有裁決時是 null）
+ *   /v1/forecasts/<路徑>：檔案原文，例 /v1/forecasts/registry/2026-11.jsonl、/v1/forecasts/scores/speed.json
+ * 只能讀：上傳走 wrangler（要 Cloudflare 帳號登入），這裡沒有任何寫入的路徑。CORS 和其他路徑一樣是 *（資料公開，展示站可讀）。
+ */
+async function forecastsResponse(path: string, env: Env): Promise<Response | null> {
+  if (!path.startsWith("/v1/forecasts/")) return null;
+  const text = await env.EVENTS.get(FORECASTS_KEY);
+  if (!text) return json({ error: "預報卡資料還沒有上傳" }, 404, 60);
+  let b: ForecastsBundle;
+  try {
+    b = JSON.parse(text) as ForecastsBundle;
+  } catch {
+    return json({ error: "預報卡資料損毀" }, 500, 0);
+  }
+  const rel = path.slice("/v1/forecasts/".length);
+  if (rel === "index.json") {
+    const head = (p: string) => {
+      try {
+        return Object.prototype.hasOwnProperty.call(b.files, p) ? JSON.parse(b.files[p]) : null;
+      } catch {
+        return null;
+      }
+    };
+    return json({
+      version: 1, uploaded_at: b.uploaded_at, source: b.source, commit: b.commit,
+      heads: { registry: head("registry/head.json"), results_speed: head("results/speed/head.json") },
+      files: Object.keys(b.files).sort().map((p) => ({ path: p, bytes: new TextEncoder().encode(b.files[p]).length })),
+    }, 200, 300);
+  }
+  if (!Object.prototype.hasOwnProperty.call(b.files, rel)) return json({ error: "not found" }, 404, 60);
+  const ext = Object.keys(FORECAST_TYPES).find((e) => rel.endsWith(e));
+  return raw(b.files[rel], ext ? FORECAST_TYPES[ext] : "text/plain; charset=utf-8", 300);
 }
 
 function raw(text: string, type: string, maxAge: number): Response {

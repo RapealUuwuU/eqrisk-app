@@ -22,16 +22,17 @@ $courseRoot = Resolve-Path (Join-Path $appRoot "..\..\..\..")   # ...\115-1（AP
 if (-not (Test-Path (Join-Path $courseRoot "i-can-predict-quakes"))) { $courseRoot = Resolve-Path (Join-Path $appRoot "..") }
 if ($Only.Count -eq 1 -and $Only[0] -like "*,*") { $Only = $Only[0].Split(",") }
 
-# 網站清單。展示站（demo）資料夾還沒建立時自動略過；建立後把 Repo／Url／Deploy 改成實際的設定。
+# 網站清單。資料夾或 package.json 還沒有時自動略過（展示站 eq-showcase 2026-11-23 還沒有程式）。
 $sites = @(
   @{ Key = "app"; Name = "APP 網頁版"; Repo = $appRoot; Clean = $false; Url = "https://eqrisk-app.pages.dev/";
      Build = { npm run build }; Deploy = { npx wrangler pages deploy --branch main --commit-dirty=true } },
   @{ Key = "icp"; Name = "我也會地震預測"; Repo = (Join-Path $courseRoot "i-can-predict-quakes"); Clean = $true;
      Url = "https://i-can-predict-quakes.i-can-predict-quakes.workers.dev/";
      Build = { npm run build }; Deploy = { npx wrangler@4 deploy --assets=./dist --name i-can-predict-quakes --compatibility-date 2026-11-19 } },
-  @{ Key = "demo"; Name = "展示站（台灣地震預測：真的假的？）"; Repo = (Join-Path $courseRoot "eq-demo-site"); Clean = $true;
-     Url = "https://eq-demo.pages.dev/";
-     Build = { npm run build }; Deploy = { npx wrangler pages deploy dist --project-name eq-demo --branch main --commit-dirty=true } }
+  # 展示站：和「我也會地震預測」一樣用 Workers 靜態資源（不是 Pages）
+  @{ Key = "demo"; Name = "展示站（台灣地震預測：真的假的？）"; Repo = (Join-Path $courseRoot "eq-showcase"); Clean = $true;
+     Url = "https://eq-showcase.i-can-predict-quakes.workers.dev/";
+     Build = { npm run build }; Deploy = { npx wrangler@4 deploy --assets=./dist --name eq-showcase --compatibility-date 2026-11-19 } }
 )
 
 function Get-Sha256([byte[]]$bytes) {
@@ -75,7 +76,9 @@ function Test-Online($site, [string]$dist) {
 $results = @()
 foreach ($site in $sites | Where-Object { $Only -contains $_.Key }) {
   Write-Host "`n=== $($site.Name) ===" -ForegroundColor Cyan
-  if (-not (Test-Path $site.Repo)) { Write-Host "  略過：找不到 $($site.Repo)"; $results += "$($site.Name)：略過（沒有資料夾）"; continue }
+  if (-not (Test-Path (Join-Path $site.Repo "package.json"))) {
+    Write-Host "  略過：$($site.Repo) 還沒有 package.json"; $results += "$($site.Name)：略過（還沒有程式）"; continue
+  }
   $work = $site.Repo
   $tmp = $null
   try {
