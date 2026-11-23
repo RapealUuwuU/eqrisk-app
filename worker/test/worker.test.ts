@@ -224,6 +224,18 @@ describe("排程：輪流抓、累積、失敗不丟資料", () => {
     expect((await get("/v1/forecasts/constructor")).status).toBe(404);
     expect((await get("/v1/forecasts/index.json", { method: "POST", body: "x" })).status).toBe(405);
     expect((await handleRequest(new Request("https://p.example/v1/forecasts/index.json"), e, "pages")).status).toBe(404);
+    // 時間證明（規格 §7.4）：二進位檔原樣提供；index 帶出 proofs/index.jsonl 的每一行
+    const tsr = new Uint8Array([0x30, 0x82, 0x00, 0xff, 0x0a, 0x0d, 0x80]);
+    const proofLine = '{"hash":"abc","issued_at":"2026-11-24T00:45:00Z","ok":true,"tsas_ok":["freetsa"]}\n';
+    e.EVENTS.data.set(FORECASTS_KEY, JSON.stringify({ version: 1, uploaded_at: "x", source: "local", commit: null,
+      files: { "registry/head.json": "{}", "proofs/index.jsonl": proofLine },
+      binary: { "proofs/2026-11-24T004500Z/freetsa.tsr": btoa(String.fromCharCode(...tsr)) } }));
+    const idx2 = JSON.parse(await (await get("/v1/forecasts/index.json")).text());
+    expect(idx2.proofs[0].tsas_ok).toEqual(["freetsa"]);
+    expect(idx2.files.find((f: { path: string }) => f.path.endsWith(".tsr")).bytes).toBe(tsr.length);
+    const t = await get("/v1/forecasts/proofs/2026-11-24T004500Z/freetsa.tsr");
+    expect(t.headers.get("Content-Type")).toBe("application/timestamp-reply");
+    expect(new Uint8Array(await t.arrayBuffer())).toEqual(tsr);
   });
   it("抓取紀錄只留最近 LOG_MAX 筆；KV 裡的值壞掉時從空的開始", async () => {
     const e = env();

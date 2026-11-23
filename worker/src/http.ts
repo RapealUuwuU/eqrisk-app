@@ -89,13 +89,26 @@ export interface ForecastsBundle {
   /** forecasts 分支當時的提交 */
   commit: string | null;
   files: Record<string, string>;
+  /** 二進位檔（時間戳的 .tsr／.tsq、憑證）：路徑 → base64（規格 §7.4） */
+  binary?: Record<string, string>;
 }
 
 const FORECAST_TYPES: Record<string, string> = {
   ".jsonl": "application/x-ndjson; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".md": "text/markdown; charset=utf-8",
+  ".tsr": "application/timestamp-reply",
+  ".tsq": "application/timestamp-query",
+  ".pem": "application/x-pem-file",
+  ".crt": "application/x-x509-ca-cert",
 };
+
+function base64Bytes(b64: string): Uint8Array<ArrayBuffer> {
+  const s = atob(b64);
+  const out = new Uint8Array(new ArrayBuffer(s.length));
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
 
 /**
  * 預報卡（唯讀，2026-11-23 加）：
@@ -123,15 +136,28 @@ async function forecastsResponse(path: string, env: Env): Promise<Response | nul
         return null;
       }
     };
+    const bin = b.binary ?? {};
     return json({
       version: 1, uploaded_at: b.uploaded_at, source: b.source, commit: b.commit,
       heads: { registry: head("registry/head.json"), results_speed: head("results/speed/head.json") },
-      files: Object.keys(b.files).sort().map((p) => ({ path: p, bytes: new TextEncoder().encode(b.files[p]).length })),
+      proofs: Object.prototype.hasOwnProperty.call(b.files, "proofs/index.jsonl")
+        ? b.files["proofs/index.jsonl"].split("\n").filter((l) => l.trim()).map((l) => { try { return JSON.parse(l); } catch { return null; } })
+        : [],
+      files: [
+        ...Object.keys(b.files).map((p) => ({ path: p, bytes: new TextEncoder().encode(b.files[p]).length })),
+        ...Object.keys(bin).map((p) => ({ path: p, bytes: base64Bytes(bin[p]).length })),
+      ].sort((x, y) => (x.path < y.path ? -1 : 1)),
     }, 200, 300);
   }
-  if (!Object.prototype.hasOwnProperty.call(b.files, rel)) return json({ error: "not found" }, 404, 60);
   const ext = Object.keys(FORECAST_TYPES).find((e) => rel.endsWith(e));
-  return raw(b.files[rel], ext ? FORECAST_TYPES[ext] : "text/plain; charset=utf-8", 300);
+  const type = ext ? FORECAST_TYPES[ext] : "text/plain; charset=utf-8";
+  if (b.binary && Object.prototype.hasOwnProperty.call(b.binary, rel)) {
+    return new Response(base64Bytes(b.binary[rel]), {
+      headers: { "Content-Type": type, "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff", "X-Served-By": "eqrisk-worker", ...CORS },
+    });
+  }
+  if (!Object.prototype.hasOwnProperty.call(b.files, rel)) return json({ error: "not found" }, 404, 60);
+  return raw(b.files[rel], type, 300);
 }
 
 function raw(text: string, type: string, maxAge: number): Response {
