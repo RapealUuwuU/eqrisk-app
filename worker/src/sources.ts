@@ -243,11 +243,27 @@ async function getText(fetchFn: typeof fetch, url: string, headers: Record<strin
   return res.text();
 }
 
+/** 抓到的原始文字與解析結果（原始文字每天存一份備份，見 index.ts 的 archiveDaily） */
+export interface Fetched {
+  events: Parsed[];
+  text: string;
+}
+
+export async function fetchUsgsRaw(fetchFn: typeof fetch, startMs: number, endMs: number): Promise<Fetched> {
+  const text = await getText(fetchFn, usgsUrl(startMs, endMs));
+  return { events: parseUsgsCsv(text), text };
+}
+
 export async function fetchUsgs(fetchFn: typeof fetch, startMs: number, endMs: number): Promise<Parsed[]> {
-  return parseUsgsCsv(await getText(fetchFn, usgsUrl(startMs, endMs)));
+  return (await fetchUsgsRaw(fetchFn, startMs, endMs)).events;
 }
 
 /** CWA 一個資料集（E-A0015-001 顯著有感、E-A0016-001 小區域有感）；授權碼放在 Authorization 標頭，不放網址 */
+export async function fetchCwaRaw(fetchFn: typeof fetch, dataset: string, apiKey: string): Promise<Fetched> {
+  const text = await getText(fetchFn, `${CWA_URL}${dataset}?format=JSON`, { Authorization: apiKey });
+  return { events: parseCwaJson(text, dataset), text };
+}
+
 export async function fetchCwa(fetchFn: typeof fetch, dataset: string, apiKey: string): Promise<Parsed[]> {
-  return parseCwaJson(await getText(fetchFn, `${CWA_URL}${dataset}?format=JSON`, { Authorization: apiKey }), dataset);
+  return (await fetchCwaRaw(fetchFn, dataset, apiKey)).events;
 }

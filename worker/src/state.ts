@@ -25,8 +25,11 @@ export const CWA_DATASETS: Record<"cwa_a0015" | "cwa_a0016", string> = {
   cwa_a0016: "E-A0016-001",
 };
 
-/** 抓取紀錄：[時間, 成功 1／失敗 0, 筆數] */
-export type LogEntry = [string, 0 | 1, number];
+/**
+ * 抓取紀錄：[時間, 成功 1／失敗 0, 筆數, 可能漏抓 1／0]。
+ * 第 4 欄 2026-11-23 起才有（之前的紀錄只有 3 欄）：CWA 回滿 16 筆、而且全都比上次成功抓取還新時是 1。
+ */
+export type LogEntry = [string, 0 | 1, number] | [string, 0 | 1, number, 0 | 1];
 
 export interface SourceState {
   status: SourceStatus;
@@ -39,6 +42,8 @@ export interface State {
   /** Worker 最近一次排程用的正式目錄結束時間（給 Pages Function 用） */
   catalog_end?: string;
   sources: Record<SourceKey, SourceState>;
+  /** 每日備份做到哪一天（UTC 日期）：快照 archive、各來源的原始回應 raw（見 index.ts 的 archiveDaily） */
+  archived?: { snapshot?: string; raw?: Partial<Record<SourceKey, string>> };
 }
 
 export function emptySource(key: SourceKey): SourceState {
@@ -88,6 +93,7 @@ export function parseState(text: string | null): State {
     const raw = JSON.parse(text) as State;
     if (raw?.version !== 1) return st;
     if (typeof raw.catalog_end === "string") st.catalog_end = raw.catalog_end;
+    if (raw.archived && typeof raw.archived === "object") st.archived = raw.archived;
     for (const k of SOURCE_KEYS) {
       const s = raw.sources?.[k];
       if (!s) continue;
@@ -108,7 +114,7 @@ export function recordOk(s: SourceState, parsed: Parsed[], nowIso: string, capHi
     for (const id of ids.slice(0, ids.length - EVENTS_MAX)) delete s.events[id];
   }
   s.status = { ...s.status, enabled: true, last_try_at: nowIso, last_ok_at: nowIso, error: null, n_last: parsed.length, cap_hit: capHit };
-  pushLog(s, [nowIso, 1, parsed.length]);
+  pushLog(s, [nowIso, 1, parsed.length, capHit ? 1 : 0]);
 }
 
 export function recordFail(s: SourceState, error: string, nowIso: string): void {

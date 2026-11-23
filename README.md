@@ -105,6 +105,8 @@ Cloudflare 帳號由專案擁有者自己註冊（免費方案即可）。以下
   2. 本 repo：`npm test` 要全過。
   3. 把 `worker/wrangler.toml` 的 `CATALOG_END` 改成 `base_model.json` 的 `catalog_end`，執行 `npm run worker:deploy`。
   4. `npm run pages:deploy`；需要的話重新打包 APK。
+- **一鍵部署網站**：`npm run deploy:all`（`scripts/deploy-all.ps1`）依序建置並上傳 APP 網頁版、「我也會地震預測」（用該倉庫 HEAD 的乾淨副本，不會帶到沒提交的修改）、展示站（資料夾建好後），最後檢查線上 `index.html` 引用的 JS 和本機建置的一樣（檔名與 SHA-256）。`-Only app,icp` 只做其中幾個；`-Worker` 另外部署 Worker；`-CheckOnly` 只檢查（每次建置都會寫入建置時間，所以重新建置過的 dist 一定和線上不同）。
+- **每日備份（給預報卡速判）**：Worker 每天第一次排程把整個狀態存成 `/v1/archive/<YYYY-MM-DD>.json`（永久保留），各來源當天第一次的原始回應存成 `/v1/raw/<YYYY-MM-DD>/<usgs|cwa_a0015|cwa_a0016>`（120 天後自動刪除）；目前完整狀態在 `/v1/archive/current.json`。破專題的 `app/worker_feed.py` 讀這些。用 KV 不用 R2：R2 要先加付款方式才能啟用。
 - **會讓更新停掉的事**：Cloudflare 帳號或 Worker 被停用、KV 被刪除、CWA 授權碼失效（只剩 USGS，ⓘ 頁會提醒）。發生時 APP 一小時後顯示「資料已過期」，數字仍用上次的資料。
 
 ## Android APP（APK）
@@ -119,7 +121,13 @@ npm run apk
 - 第一次打包要下載 Gradle 與 Android 套件（約 600 MB，放在 `%USERPROFILE%\.gradle`），之後約 1–3 分鐘。
 - 專案路徑有中文，`android/gradle.properties` 設了 `android.overridePathCheck=true`。
 - 安裝：把 APK 傳到手機後點開（需要允許「安裝不明來源的應用程式」）。
-- 這是 debug 簽章的安裝檔，適合課堂展示與自己安裝；換一台電腦建置的版本，要先移除舊版才能安裝。要上架或長期發布時，用自己的金鑰簽 release 版（金鑰與密碼自己保管，不放進 repo）。
+- 這是 debug 簽章的安裝檔，適合課堂展示與自己安裝；換一台電腦建置的版本，要先移除舊版才能安裝。
+- **正式簽章（release）**：
+  1. 只做一次：`powershell -ExecutionPolicy Bypass -File scripts\make-release-key.ps1`，自己輸入密碼（不會顯示、不會寫進 log）。金鑰庫與設定檔放在 `%USERPROFILE%\.eqrisk-release\`（`eqrisk-release.jks`、`key.properties`），在 repo 外面，不會進 git。
+  2. **立刻把 `%USERPROFILE%\.eqrisk-release\` 整個資料夾備份**到隨身碟或密碼管理器。遺失就無法再更新同一個 APP（手機要先解除安裝舊版）；也不要放到共用的雲端資料夾。
+  3. 打包：`npm run apk:release` → `apk/eqrisk-<版本>.apk`，最後會用 `apksigner` 驗證並印出憑證摘要。
+  4. 之後每次發新版，`android/app/build.gradle` 的 `versionCode` 要加 1（手機才會當成更新）。
+  - 從 debug 版換到正式版時，手機要先移除 debug 版（兩者簽章不同）。
 - 圖示與啟動畫面由 `python scripts/make_android_icons.py` 從 `public/icons/` 產生。
 - APK 裡不註冊 service worker（檔案都在安裝檔裡）；程式更新要裝新版 APK，地震資料則和網頁版一樣自動更新。
 

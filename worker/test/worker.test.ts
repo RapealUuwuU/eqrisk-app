@@ -1,7 +1,7 @@
 // Worker 的測試：解析和 Python 相同、輪流抓取、累積、失敗不丟資料、HTTP 回應能被 APP 接受。不連網（假的 KV 與 fetch）。
 import { describe, expect, it } from "vitest";
 import fixture from "../../src/core/__fixtures__/etas_parity.json";
-import worker, { runSource, slotSource, SLOT_MS } from "../src/index";
+import worker, { archiveKey, rawKey, RAW_TTL_S, runSource, slotSource, SLOT_MS } from "../src/index";
 import { parseCwaJson, parseCwaTime, parseUsgsCsv, usgsUrl, CWA_CAP, CWA_FAST_CHARS } from "../src/sources";
 import { parseState, publicDoc, STATE_KEY, LOG_MAX } from "../src/state";
 import { SEED_EVENTS } from "../src/seed";
@@ -12,11 +12,16 @@ import { buildFeed, validateEventsDoc, validateModel } from "../../src/data/mode
 class MemKV implements KV {
   data = new Map<string, string>();
   puts = 0;
+  /** 寫入 state 的次數（每次排程應該剛好一次） */
+  statePuts = 0;
+  ttl = new Map<string, number | undefined>();
   async get(k: string) {
     return this.data.get(k) ?? null;
   }
-  async put(k: string, v: string) {
+  async put(k: string, v: string, opts?: { expirationTtl?: number }) {
     this.puts++;
+    if (k === STATE_KEY) this.statePuts++;
+    this.ttl.set(k, opts?.expirationTtl);
     this.data.set(k, v);
   }
 }
@@ -85,14 +90,16 @@ describe("排程：輪流抓、累積、失敗不丟資料", () => {
     expect(slotSource(t + 299_999)).toBe(s[0]); // 同一個 5 分鐘內（排程延遲）不會換來源
   });
 
-  it("第一次執行從搬家前的累積資料開始，之後每次只寫 KV 一次", async () => {
+  it("第一次執行從搬家前的累積資料開始，之後每次只寫 state 一次", async () => {
     const e = env();
     const up = upstream({ usgs: fixture.parse.usgs_csv, cwa: { "E-A0015-001": cwaBody(3), "E-A0016-001": cwaBody(2, 115300) } });
     const now = Date.parse("2026-11-22T08:05:00Z");
     expect(await runSource("usgs", e, now, up.fn)).toBe("USGS：3 筆");
     expect(await runSource("cwa_a0015", e, now + SLOT_MS, up.fn)).toBe("cwa_a0015：3 筆");
     expect(await runSource("cwa_a0016", e, now + 2 * SLOT_MS, up.fn)).toBe("cwa_a0016：2 筆");
-    expect(e.EVENTS.puts).toBe(3);
+    expect(e.EVENTS.statePuts).toBe(3);
+    // 另外：當天的快照 1 次＋三個來源的原始回應各 1 次
+    expect(e.EVENTS.puts).toBe(3 + 1 + 3);
     const doc = publicDoc(parseState(await e.EVENTS.get(STATE_KEY)), CATALOG_END, new Date(now).toISOString());
     const ids = doc.events.map((x) => x.id);
     for (const s of SEED_EVENTS) expect(ids).toContain(s.id);
@@ -167,6 +174,35 @@ describe("排程：輪流抓、累積、失敗不丟資料", () => {
     expect(doc.updated_at).toBe("2026-11-22T08:05:00.000Z"); // 未啟用的來源不算進「最後更新」
   });
 
+  it("每日備份：每天一份快照（不過期）＋各來源當天第一次的原始回應（RAW_TTL_S 後過期），HTTP 讀得到", async () => {
+    const e = env();
+    const up = upstream({ usgs: fixture.parse.usgs_csv, cwa: { "E-A0015-001": cwaBody(16), "E-A0016-001": cwaBody(2, 115300) } });
+    const d1 = Date.parse("2026-11-22T23:50:00Z");
+    for (let k = 0; k < 6; k++) await runSource((["usgs", "cwa_a0015", "cwa_a0016"] as const)[k % 3], e, d1 + k * SLOT_MS, up.fn);
+    // 23:50 開始，00:05 進入 11-23：兩天各一份快照、各來源各一份原始回應
+    expect([...e.EVENTS.data.keys()].filter((k) => k.startsWith("archive:")).sort()).toEqual([archiveKey("2026-11-22"), archiveKey("2026-11-23")]);
+    expect(e.EVENTS.data.get(rawKey("2026-11-22", "usgs"))).toBe(fixture.parse.usgs_csv);
+    expect(e.EVENTS.data.has(rawKey("2026-11-23", "cwa_a0016"))).toBe(true);
+    expect(e.EVENTS.ttl.get(rawKey("2026-11-22", "usgs"))).toBe(RAW_TTL_S);
+    expect(e.EVENTS.ttl.get(archiveKey("2026-11-22"))).toBeUndefined();
+    expect(e.EVENTS.statePuts).toBe(6);
+    // 11-23 的快照含 11-22 的抓取紀錄（4 欄：最後一欄是可能漏抓）
+    const snap = parseState(e.EVENTS.data.get(archiveKey("2026-11-23"))!);
+    expect(snap.sources.usgs.log).toHaveLength(1);
+    expect(snap.sources.cwa_a0015.log[0]).toHaveLength(4);
+    const get = (p: string) => handleRequest(new Request(`https://w.example${p}`), e, "worker");
+    const a = await get("/v1/archive/2026-11-23.json");
+    expect(a.status).toBe(200);
+    expect(JSON.parse(await a.text()).sources.usgs.log).toHaveLength(1);
+    expect((await get("/v1/archive/current.json")).status).toBe(200);
+    const r = await get("/v1/raw/2026-11-22/usgs");
+    expect(r.headers.get("Content-Type")).toContain("text/csv");
+    expect(await r.text()).toBe(fixture.parse.usgs_csv);
+    expect((await get("/v1/archive/2026-01-01.json")).status).toBe(404);
+    expect((await get("/v1/raw/2026-11-22/other")).status).toBe(404);
+    // Pages（備援）不提供備份
+    expect((await handleRequest(new Request("https://p.example/v1/archive/current.json"), e, "pages")).status).toBe(404);
+  });
   it("抓取紀錄只留最近 LOG_MAX 筆；KV 裡的值壞掉時從空的開始", async () => {
     const e = env();
     const up = upstream({ usgs: "" });

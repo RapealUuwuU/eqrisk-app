@@ -3,7 +3,8 @@
 /** Cloudflare KV（只用 get／put） */
 export interface KV {
   get(key: string): Promise<string | null>;
-  put(key: string, value: string): Promise<void>;
+  /** expirationTtl：幾秒後自動刪除（原始回應的每日備份用） */
+  put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>;
 }
 
 export interface Env {
