@@ -112,6 +112,24 @@ function pickCard(s: State) {
   </div>`;
 }
 
+/**
+ * 地圖的文字摘要（2026-11-22 人因檢查 #15）：地圖只靠顏色傳達，螢幕閱讀器與色弱讀不到，
+ * 所以列出目前圖層最高的幾格（數字一律取原始格子，平滑只是顯示效果）。圓內的數字在地圖下方「圓內」那一列。
+ */
+export function mapSummary(s: State, top = 3) {
+  const f = s.feed, d = f.grid.deg, { m, T } = s.cond;
+  const p = cellProbabilities(f, m, T, "full"), pb = cellProbabilities(f, m, T, "bg");
+  const byRatio = s.mapLayer === "ratio";
+  const key = (i: number) => (byRatio ? p[i] / Math.max(pb[i], 1e-12) : p[i]);
+  const idx = p.map((_, i) => i).sort((a, b) => key(b) - key(a)).slice(0, top);
+  const ll = (i: number) => `北緯 ${(f.cells.lat[i] + d / 2).toFixed(1)}°、東經 ${(f.cells.lon[i] + d / 2).toFixed(1)}°`;
+  const items = idx.map((i) => `<li>${ll(i)}：${pct(p[i])}（平常 ${pct(pb[i])}，${ratioText(p[i] / pb[i])}）</li>`).join("");
+  return `<details class="fold map-sum" id="map-sum"><summary>地圖文字摘要</summary><div class="fold-body">
+    <p>目前圖層「${byRatio ? "和平常比" : "機率"}」・M${m}+・${timeLabel(T)}內。${byRatio ? "倍數" : "機率"}最高的 ${idx.length} 格（每格約 ${Math.round(d * 111)} km，座標是格子中心）：</p>
+    <ol>${items}</ol>
+    <p class="muted small">這是模型估計，不是地震預報。你選的圓的數字在上方「圓內」那一列。</p></div></details>`;
+}
+
 function viewMap(s: State) {
   return `
   <div class="ctls">
@@ -121,7 +139,7 @@ function viewMap(s: State) {
   </div>
   <div class="mapwrap ${s.mapFull ? "full" : ""}">
     <div class="mapbox">
-      <div id="map" class="map"></div>
+      <div id="map" class="map" aria-describedby="map-sum"></div>
       <div class="map-layer">${layerSeg(s)}</div>
       <div class="map-btns">
         ${mapBtn("map-full", s.mapFull ? ICON.exitFull : ICON.full, s.mapFull ? "離開全螢幕" : "全螢幕")}
@@ -132,6 +150,7 @@ function viewMap(s: State) {
     </div>
     <div class="legend" id="legend"></div>
     ${pickCard(s)}
+    ${mapSummary(s)}
   </div>
   <p class="muted small">圓點是最近 30 天的地震（大小＝規模），點它看詳細。模型網格 0.2°（約 20 km）${s.smooth ? "；目前開了平滑，那只是顯示效果，數字仍以原始格子為準" : ""}。</p>
   ${notesBox(s)}`;
