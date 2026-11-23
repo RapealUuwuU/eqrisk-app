@@ -16,7 +16,8 @@ import { COARSE_M, coordText, epicenterText, loadedTowns } from "../geo/towns";
 import { pwa } from "../pwa";
 import { conditionNotes } from "./info";
 
-const ICP_URL = "https://azazelowo.github.io/i-can-predict-quakes/";
+// 「我也會地震預測」：GitHub 帳號停權後改用 Cloudflare 的網址（Workers 靜態資產）
+const ICP_URL = "https://i-can-predict-quakes.i-can-predict-quakes.workers.dev/";
 const SIM_URL = "https://eq-simulator.exptech.com.tw/";
 
 export function condText(c: Cond) {

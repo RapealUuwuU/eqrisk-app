@@ -359,7 +359,7 @@ function viewMore(s: State) {
         <li><a href="https://www.j-shis.bosai.go.jp/" target="_blank" rel="noopener">J-SHIS 日本地震危害評估（呈現方式參考）</a></li>
         <li><a href="https://exptech.dev/" target="_blank" rel="noopener">DPIP 災害天氣與地震速報（ExpTech）</a></li>
         <li><a href="https://eq-simulator.exptech.com.tw/" target="_blank" rel="noopener">ExpTech Studio 地震模擬器</a></li>
-        <li><a href="https://azazelowo.github.io/i-can-predict-quakes/" target="_blank" rel="noopener">我也會地震預測（矇中機率計算）</a></li>
+        <li><a href="https://i-can-predict-quakes.i-can-predict-quakes.workers.dev/" target="_blank" rel="noopener">我也會地震預測（矇中機率計算）</a></li>
       </ul></div>
   </div>`;
 }
