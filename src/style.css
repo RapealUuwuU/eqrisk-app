@@ -592,3 +592,9 @@ table.tbl { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch;
 .lcurve circle.cb { fill: #8fb3d4; } .lcurve circle.ca { fill: #c9a0dc; }
 .lcurve figcaption { color: var(--muted); font-size: 0.82em; font-family: system-ui, sans-serif; }
 .llacts { margin-top: 6px; }
+
+/* 回放：自動加入的 M6 以上，依年代收起 */
+.hq-more { margin: 18px 0 4px; }
+.hq-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.hq-row small { display: block; color: var(--muted); }
+.hq-row .hq-snaps { display: flex; gap: 6px; }

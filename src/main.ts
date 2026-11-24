@@ -5,7 +5,7 @@
 import "./style.css";
 import { makeMockFeed } from "./data/mock";
 import { cachedFeed, loadFeed, staleHours } from "./data/feed";
-import { findSnapshot, loadHistoryFeed, loadHistoryIndex } from "./data/history";
+import { findQuakeByTime, findSnapshot, loadHistoryFeed, loadHistoryIndex } from "./data/history";
 import { historyBanner, renderHistory, type HistoryView } from "./ui/history";
 import { renderLog, renderLogList, defaultLogFilter, type LogView, type LogFilter, type LogDetail } from "./ui/log";
 import { loadVerifyLog, loadCurve } from "./data/verifylog";
@@ -132,7 +132,7 @@ function render() {
   const body = safely(() =>
     info ? renderInfo(s, lastMain, renderNotifyCard(notifyView()))
     : r.mode === "history" ? renderHistory(s, historyView)
-    : r.mode === "log" ? renderLog(logView, logFilter, logDetail)
+    : r.mode === "log" ? renderLog(logView, logFilter, logDetail, replayOf)
     : expert ? renderExpert(s, r.tab)
     : renderPublic(s, { installHint, shared: sharedKind }),
   );
@@ -681,6 +681,7 @@ async function openHistoryIndex() {
     historyView = { status: "error", error: e instanceof Error && e.name !== "TypeError" ? e.message : "無法連線" };
   }
   if (route().mode === "history") render();
+  else if (route().mode === "log") refreshLogList();
 }
 
 /**
@@ -803,8 +804,16 @@ void refreshFeed()
 
 // ---------- 事後對答案（#/log） ----------
 
+/** 對答案的一則 → 回放的時間點（回放清單載入後才有） */
+const replayOf = (r: { t: string; ml: number }) => {
+  if (r.ml < 6 || historyView.status !== "ok") return null;
+  const q = findQuakeByTime(historyView.index, r.t);
+  return q ? q.snapshots.map((x) => ({ id: x.id, label: x.label })) : null;
+};
+
 async function openLog() {
   logView = { status: "loading" };
+  if (historyView.status === "idle") void openHistoryIndex();
   try {
     logView = { status: "ok", log: await loadVerifyLog() };
   } catch (e) {
@@ -817,7 +826,7 @@ async function openLog() {
 function refreshLogList() {
   const el = document.getElementById("log-list");
   if (!el || logView.status !== "ok") return render();
-  el.innerHTML = renderLogList(logView.log, logFilter, logDetail);
+  el.innerHTML = renderLogList(logView.log, logFilter, logDetail, replayOf);
 }
 
 async function openLogRow(id: number) {

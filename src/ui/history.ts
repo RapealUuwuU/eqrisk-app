@@ -2,7 +2,7 @@
 // 點一個時間點，整個 APP（首頁狀態、餘震卡、全台排行、地圖、規模／時間曲線）都換成那個時間點的資料，
 // 位置換到震央；上方一直有提示列，隨時可以回到現在。限制直接寫在頁面上（不是當時真的發布的數字）。
 import type { State } from "../state";
-import type { HistoryIndex } from "../data/history";
+import type { HistoryIndex, HistoryQuake } from "../data/history";
 import { esc, twFull } from "../format";
 
 export type HistoryView =
@@ -37,19 +37,8 @@ export function renderHistory(s: State, view: HistoryView): string {
       <button type="button" class="btn" data-act="history-retry">再試一次</button></div>`;
   else if (view.status !== "ok") body = `<p class="muted">正在載入回放清單…</p>`;
   else
-    body = view.index.quakes
-      .map((q) => `
-    <section class="card hq">
-      <div class="hq-head"><b>${esc(q.name)}</b><span>${esc(twFull(q.time))}・ML ${q.ml.toFixed(1)}${q.depth_km !== undefined ? `・深度 ${Math.round(q.depth_km)} 公里` : ""}</span></div>
-      <div class="hq-snaps">${q.snapshots
-        .map((x) => {
-          const on = s.history?.snap.id === x.id ? " on" : "";
-          const busy = view.loadingId === x.id ? " busy" : "";
-          return `<button type="button" class="btn hq-snap${on}${busy}" data-history="${esc(x.id)}">${esc(x.label)}</button>`;
-        })
-        .join("")}</div>
-    </section>`)
-      .join("") + (view.error ? `<p class="warn-text small" role="alert">${esc(view.error)}</p>` : "");
+    body = view.index.quakes.filter((q) => !q.auto).map((q) => quakeCard(s, view, q)).join("") + autoList(s, view) +
+      (view.error ? `<p class="warn-text small" role="alert">${esc(view.error)}</p>` : "");
   return `
   <div class="history">
     <h2 class="vh">歷史回放：大地震前後，模型怎麼說</h2>
@@ -58,4 +47,47 @@ export function renderHistory(s: State, view: HistoryView): string {
     ${s.history ? `<button type="button" class="btn wide" data-act="history-exit">回到現在</button>` : ""}
     <p class="muted small">統計機率，不是地震預報。</p>
   </div>`;
+}
+
+type OkView = Extract<HistoryView, { status: "ok" }>;
+
+function snapButtons(s: State, view: OkView, q: HistoryQuake): string {
+  return q.snapshots
+    .map((x) => {
+      const on = s.history?.snap.id === x.id ? " on" : "";
+      const busy = view.loadingId === x.id ? " busy" : "";
+      return `<button type="button" class="btn hq-snap${on}${busy}" data-history="${esc(x.id)}">${esc(x.label)}</button>`;
+    })
+    .join("");
+}
+
+function quakeCard(s: State, view: OkView, q: HistoryQuake): string {
+  return `
+    <section class="card hq">
+      <div class="hq-head"><b>${esc(q.name)}</b><span>${esc(twFull(q.time))}・ML ${q.ml.toFixed(1)}${q.depth_km !== undefined ? `・深度 ${Math.round(q.depth_km)} 公里` : ""}</span></div>
+      <div class="hq-snaps">${snapButtons(s, view, q)}</div>
+    </section>`;
+}
+
+/** 其他 M6 以上（自動加入，數量多）：依年代分組、預設收起，避免整頁太長 */
+function autoList(s: State, view: OkView): string {
+  const auto = view.index.quakes.filter((q) => q.auto);
+  if (!auto.length) return "";
+  const groups = new Map<string, HistoryQuake[]>();
+  for (const q of [...auto].sort((a, b) => Date.parse(b.time) - Date.parse(a.time))) {
+    const y = new Date(Date.parse(q.time) + 8 * 3600_000).getUTCFullYear();
+    const key = y >= 2015 ? `${y} 年` : `${Math.floor(y / 5) * 5}–${Math.floor(y / 5) * 5 + 4} 年（訓練期）`;
+    groups.set(key, [...(groups.get(key) ?? []), q]);
+  }
+  const open = (qs: HistoryQuake[]) => qs.some((q) => q.snapshots.some((x) => x.id === s.history?.snap.id || x.id === view.loadingId));
+  return `
+    <h3 class="hq-more">其他 M6 以上的地震（${auto.length} 個，含餘震）</h3>
+    <p class="muted small">每個地震有主震前、後 1 小時兩個時間點。前後幾天的倍數變化，可以在<a href="#/log">事後對答案</a>點開那一則看曲線。2015 年以前是訓練期：模型參數看過這段資料。</p>
+    ${[...groups.entries()].map(([k, qs]) => `
+    <details class="fold hq-group" data-fold="hq-${esc(k)}"${open(qs) ? " open" : ""}>
+      <summary>${esc(k)}（${qs.length}）</summary>
+      <div class="fold-body">${qs.map((q) => `
+        <div class="hq-row"><span><b>${esc(q.name)}</b><small>${esc(twFull(q.time))}${q.depth_km !== undefined ? `・深度 ${Math.round(q.depth_km)} 公里` : ""}</small></span>
+        <span class="hq-snaps">${snapButtons(s, view, q)}</span></div>`).join("")}</div>
+    </details>`).join("")}`;
 }

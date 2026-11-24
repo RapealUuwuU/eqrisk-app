@@ -26,6 +26,9 @@ export interface LogFilter {
 
 export const defaultLogFilter = (): LogFilter => ({ q: "", minM: 5, period: "all", kind: "all", result: "all", year: "", limit: 100 });
 
+/** 這一則有沒有歷史回放（M6 以上）：回傳可以點的時間點 */
+export type ReplayLookup = (r: LogRow) => { id: string; label: string }[] | null;
+
 export interface LogDetail {
   id: number;
   curve?: CurvePoint[] | null;
@@ -82,7 +85,7 @@ export function logStats(rows: LogRow[], hitRatio: number): LogStats {
   return { n: rows.length, scored, hit: scored ? hit / scored : 0, ctrl: nCtrl ? ctrl / nCtrl : 0, nCtrl };
 }
 
-export function renderLog(view: LogView, f: LogFilter, detail: LogDetail | null): string {
+export function renderLog(view: LogView, f: LogFilter, detail: LogDetail | null, replays?: ReplayLookup): string {
   const intro = `
   <div class="card logintro">
     <h2>事後對答案</h2>
@@ -111,11 +114,11 @@ export function renderLog(view: LogView, f: LogFilter, detail: LogDetail | null)
       ${sel("year", f.year, [["", "全部年份"], ...years.map((y): [string, string] => [y, `${y} 年`])])}
     </div>
   </div>
-  <div id="log-list">${renderLogList(log, f, detail)}</div>
+  <div id="log-list">${renderLogList(log, f, detail, replays)}</div>
   <p class="muted small">資料：中央氣象署有感地震報告（含小區域有感）＋正式地震目錄（到 ${esc(twDate(log.catalog_end))}，之後是暫時資料）。模型 ${esc(log.model_version ?? "")}，κ = ${log.rule.kappa}。產生時間 ${esc(twDate(log.generated_at))}。</p>`;
 }
 
-export function renderLogList(log: VerifyLog, f: LogFilter, detail: LogDetail | null): string {
+export function renderLogList(log: VerifyLog, f: LogFilter, detail: LogDetail | null, replays?: ReplayLookup): string {
   const rows = filterRows(log, f);
   const hr = log.rule.hit_ratio;
   const main = rows.filter((r) => r.parent === null), after = rows.filter((r) => r.parent !== null);
@@ -131,7 +134,7 @@ export function renderLogList(log: VerifyLog, f: LogFilter, detail: LogDetail | 
     ${statLine("主震", sm)}${statLine("餘震", sa)}
   </div>`;
   const shown = rows.slice(0, f.limit);
-  const lines = shown.map((r) => logLine(log, r, detail?.id === r.id ? detail : null)).join("");
+  const lines = shown.map((r) => logLine(log, r, detail?.id === r.id ? detail : null, replays)).join("");
   const more = rows.length > shown.length
     ? `<button type="button" class="btn" data-act="log-more">再顯示 ${Math.min(PAGE, rows.length - shown.length)} 則（還有 ${(rows.length - shown.length).toLocaleString("zh-TW")} 則）</button>`
     : "";
@@ -156,7 +159,7 @@ function tag(r: LogRow, hr: number): { cls: string; text: string } {
   return { cls: "miss", text: "沒看出來" };
 }
 
-function logLine(log: VerifyLog, r: LogRow, d: LogDetail | null): string {
+function logLine(log: VerifyLog, r: LogRow, d: LogDetail | null, replays?: ReplayLookup): string {
   const t = tag(r, log.rule.hit_ratio);
   const x = (v: number | null) => (v === null ? "—" : `${fmtX(v)}×`);
   const flags = [r.train ? `<i class="lf tr">訓練期</i>` : "", r.parent !== null ? `<i class="lf af">餘震</i>` : "",
@@ -170,11 +173,11 @@ function logLine(log: VerifyLog, r: LogRow, d: LogDetail | null): string {
       <span class="lr">7天 ${x(r.r7d)} · 1天 ${x(r.r1d)} · ${r.parent !== null ? `10分 ${x(r.r10m)}` : `1時 ${x(r.r1h)}`}</span>
       <span class="lv">${t.text}</span>${flags}
     </button>
-    ${open ? logDetail(log, r, d!) : ""}
+    ${open ? logDetail(log, r, d!, replays?.(r) ?? null) : ""}
   </li>`;
 }
 
-function logDetail(log: VerifyLog, r: LogRow, d: LogDetail): string {
+function logDetail(log: VerifyLog, r: LogRow, d: LogDetail, replay: { id: string; label: string }[] | null): string {
   const pp = (p: number | null) => (p === null ? "—" : p >= 0.01 ? `${(p * 100).toFixed(1)}%` : `${(p * 100).toFixed(2)}%`);
   const parent = r.parent !== null ? log.byId.get(r.parent) : undefined;
   const rows: [string, string][] = [
@@ -197,6 +200,7 @@ function logDetail(log: VerifyLog, r: LogRow, d: LogDetail): string {
     <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
     ${chart}
     <div class="llacts">
+      ${replay?.length ? replay.map((x) => `<button type="button" class="btn sm" data-history="${esc(x.id)}">回放：${esc(x.label)}</button>`).join("") : ""}
       <button type="button" class="btn sm" data-act="log-goto" data-id="${r.id}">看這個地點現在的風險</button>
     </div>
   </div>`;
