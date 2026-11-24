@@ -7,7 +7,7 @@
 //   4. 資料狀態、缺口造成的低估（查表）、近期地震列表：照 build_feed 的欄位與四捨五入。
 // 對照測試：src/data/model.parity.test.ts（答案由破專題 app/export_etas_parity.py 產生）。
 import type { DataStatus, Feed, RecentEvent } from "./schema";
-import { computeHazard, makeCatalog, cellFlat, DAY_US, type EtasParams, type GridDef, type QuakeIn } from "../core/etas";
+import { computeHazard, makeCatalog, cellFlat, DAY_US, type EtasParams, type GridDef, type HazardInput, type QuakeIn } from "../core/etas";
 import { isoToUs, mergeSources, type EventsDoc, type ProvSource, type StoredEvent } from "../core/events";
 
 export class ModelError extends Error {}
@@ -193,6 +193,9 @@ export interface Built {
   computeMs: number;
   /** 暫時事件筆數（去重後） */
   nProvisional: number;
+  /** 這次計算的輸入與發布時間（貢獻因子要用同一份，才會和畫面上的數字對得起來） */
+  input?: HazardInput;
+  t0us?: number;
 }
 
 const STALE_SOURCE_HOURS = 1;
@@ -236,11 +239,12 @@ export function buildFeed(model: BaseModel, doc: EventsDoc | null, nowMs = Date.
     const flat = cellFlat(g, e.lat, e.lon);
     if (flat >= 0) counts[flat] += 1;
   }
-  const { nFull, nBg } = computeHazard({
+  const input: HazardInput = {
     grid: g, params: prm, muBgOnly: model.mu_bg_only, horizons: model.horizons_days,
     calibrationFull: model.calibration_full, calibrationBg: model.calibration_bg,
     counts, tStart: model.catalog.t_start_us, catalog,
-  }, t0us);
+  };
+  const { nFull, nBg } = computeHazard(input, t0us);
 
   const gapDays = Math.max((t0us - model.catalog_end_us) / DAY_US, 0.0);
   const byCount = new Map<ProvSource, number>();
@@ -265,5 +269,5 @@ export function buildFeed(model: BaseModel, doc: EventsDoc | null, nowMs = Date.
     recent: recentList(model, prov, t0us), backtest: model.feed.backtest,
   };
   const ended = typeof performance !== "undefined" ? performance.now() : Date.now();
-  return { feed, computeMs: ended - started, nProvisional: prov.length };
+  return { feed, computeMs: ended - started, nProvisional: prov.length, input, t0us };
 }

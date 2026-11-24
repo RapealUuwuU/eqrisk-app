@@ -23,6 +23,7 @@ export function historyBanner(s: State): string {
 export function renderHistory(s: State, view: HistoryView): string {
   const intro = `
   <div class="card">
+    <p><a href="#/log">想看所有地震（1995 年起）在發生前模型說了什麼？到「事後對答案」→</a></p>
     <p>選一個時間點，整個 APP（首頁、餘震卡、全台排行、地圖）會換成那個時間點的狀態，位置換到震央。上方會一直提示「歷史回放」，隨時可以回到現在。</p>
     <ul class="notes plain">
       <li><b>不是當時真的發布的數字。</b>用事後整理好的正式目錄、v1.2 參數重算，只用每個時間點之前的資料（校準倍率也是）。參數用 1995–2014 年的資料擬合，這些地震都在之後，模型沒看過。</li>

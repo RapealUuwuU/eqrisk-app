@@ -7,6 +7,8 @@ import { makeMockFeed } from "./data/mock";
 import { cachedFeed, loadFeed, staleHours } from "./data/feed";
 import { findSnapshot, loadHistoryFeed, loadHistoryIndex } from "./data/history";
 import { historyBanner, renderHistory, type HistoryView } from "./ui/history";
+import { renderLog, renderLogList, defaultLogFilter, type LogView, type LogFilter, type LogDetail } from "./ui/log";
+import { loadVerifyLog, loadCurve } from "./data/verifylog";
 import { fetchQuakes, type Quake } from "./data/exptech";
 import type { State, Cond, Place } from "./state";
 import { COUNTIES, DEFAULT_COND, RADIUS_MIN, RADIUS_MAX, loadSaved, save, nearestCounty, placeShort, sliderCond, type CondSlider } from "./state";
@@ -58,6 +60,10 @@ let sharedKind: "" | "place" | "cond" = "";
 let sheetQuake: Quake | null = null;
 /** 歷史回放頁的清單（第一次打開 #/history 才下載） */
 let historyView: HistoryView = { status: "idle" };
+/** 事後對答案（#/log）：第一次打開才下載；篩選條件與展開的那一則只存在記憶體 */
+let logView: LogView = { status: "idle" };
+let logFilter: LogFilter = defaultLogFilter();
+let logDetail: LogDetail | null = null;
 /** 我的情境（只存在這支手機） */
 let favs: Fav[] = loadFavs();
 /** 通知規則與各規則的狀態（只存在這支手機）；ntMsg 是設定畫面上的操作結果提示 */
@@ -93,10 +99,11 @@ let installHint = flag.get(INSTALL_HINT_KEY) !== "off";
 
 const app = document.getElementById("app")!;
 
-type Route = { mode: "public" } | { mode: "info" } | { mode: "history" } | { mode: "expert"; tab: ExpertTab };
+type Route = { mode: "public" } | { mode: "info" } | { mode: "history" } | { mode: "log" } | { mode: "expert"; tab: ExpertTab };
 function route(): Route {
   if (/^#\/info/.test(location.hash)) return { mode: "info" };
   if (/^#\/history/.test(location.hash)) return { mode: "history" };
+  if (/^#\/log/.test(location.hash)) return { mode: "log" };
   const m = location.hash.match(/^#\/expert\/(map|mag|time|verify|more)/);
   return m ? { mode: "expert", tab: m[1] as ExpertTab } : { mode: "public" };
 }
@@ -121,9 +128,11 @@ function render() {
   detachMap();
   document.documentElement.classList.toggle("map-full", s.mapFull);
   if (r.mode === "history" && historyView.status === "idle") void openHistoryIndex();
+  if (r.mode === "log" && logView.status === "idle") void openLog();
   const body = safely(() =>
     info ? renderInfo(s, lastMain, renderNotifyCard(notifyView()))
     : r.mode === "history" ? renderHistory(s, historyView)
+    : r.mode === "log" ? renderLog(logView, logFilter, logDetail)
     : expert ? renderExpert(s, r.tab)
     : renderPublic(s, { installHint, shared: sharedKind }),
   );
@@ -465,6 +474,10 @@ app.addEventListener("click", (ev) => {
   else if (d.act === "dismiss-shared") sharedKind = "";
   else if (d.act === "history-exit") return exitHistory();
   else if (d.act === "history-retry") return (historyView = { status: "idle" }), render();
+  else if (d.act === "log-retry") return (logView = { status: "idle" }), render();
+  else if (d.act === "log-more") return (logFilter.limit += 100), refreshLogList();
+  else if (d.act === "log-open") return void openLogRow(Number(d.id));
+  else if (d.act === "log-goto") return logGoto(Number(d.id));
   else if (d.act === "reload") return location.reload();
   else if (d.act === "show-disclaimer") return void showDisclaimer(s.feed.mock, true);
   else if (d.act === "install") return void promptInstall();
@@ -786,3 +799,69 @@ void refreshFeed()
     if (sharedAtStart?.place) return;
     if (!saved.place || saved.place.source === "gps") locate();
   });
+
+
+// ---------- 事後對答案（#/log） ----------
+
+async function openLog() {
+  logView = { status: "loading" };
+  try {
+    logView = { status: "ok", log: await loadVerifyLog() };
+  } catch (e) {
+    logView = { status: "error", error: e instanceof Error && e.name !== "TypeError" ? e.message : "無法連線" };
+  }
+  if (route().mode === "log") render();
+}
+
+/** 篩選改變時只重畫清單（搜尋框不會失去焦點） */
+function refreshLogList() {
+  const el = document.getElementById("log-list");
+  if (!el || logView.status !== "ok") return render();
+  el.innerHTML = renderLogList(logView.log, logFilter, logDetail);
+}
+
+async function openLogRow(id: number) {
+  if (logView.status !== "ok") return;
+  if (logDetail?.id === id) return (logDetail = null), refreshLogList();
+  const row = logView.log.byId.get(id);
+  if (!row) return;
+  logDetail = { id, loading: row.hasCurve };
+  refreshLogList();
+  if (!row.hasCurve) return;
+  try {
+    const curve = await loadCurve(row);
+    if (logDetail?.id === id) logDetail = { id, curve };
+  } catch (e) {
+    if (logDetail?.id === id) logDetail = { id, error: e instanceof Error && e.name !== "TypeError" ? e.message : "無法連線" };
+  }
+  if (route().mode === "log") refreshLogList();
+}
+
+function logGoto(id: number) {
+  if (logView.status !== "ok") return;
+  const row = logView.log.byId.get(id);
+  if (!row) return;
+  if (s.history) exitHistory();
+  location.hash = "#/";
+  pickOnMap(row.lat, row.lon);
+}
+
+const onLogFilter = (ev: Event) => {
+  const t = ev.target as HTMLInputElement | HTMLSelectElement;
+  const key = t.dataset?.logf as keyof LogFilter | undefined;
+  if (!key) return;
+  const v = t.value;
+  if (key === "minM") logFilter.minM = Number(v) || 0;
+  else if (key === "q" || key === "year") logFilter[key] = v.slice(0, 40);
+  else if (key === "period" && (v === "all" || v === "test" || v === "train")) logFilter.period = v;
+  else if (key === "kind" && (v === "all" || v === "main" || v === "after")) logFilter.kind = v;
+  else if (key === "result" && (v === "all" || v === "hit" || v === "miss")) logFilter.result = v;
+  logFilter.limit = 100;
+  logDetail = null;
+  refreshLogList();
+};
+app.addEventListener("input", (ev) => (ev.target as HTMLElement).dataset?.logf === "q" && onLogFilter(ev));
+app.addEventListener("change", (ev) => {
+  const k = (ev.target as HTMLElement).dataset?.logf;
+  if (k && k !== "q") onLogFilter(ev);
+});

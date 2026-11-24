@@ -15,6 +15,7 @@ import { levelOf, pct, odds, ratioText, twTime, twFull, ago, esc, distText, LEVE
 import { COARSE_M, coordText, epicenterText, loadedTowns } from "../geo/towns";
 import { pwa } from "../pwa";
 import { conditionNotes } from "./info";
+import { contribCard } from "./contrib";
 
 // 「我也會地震預測」：GitHub 帳號停權後改用 Cloudflare 的網址（Workers 靜態資產）
 const ICP_URL = "https://i-can-predict-quakes.i-can-predict-quakes.workers.dev/";
@@ -277,8 +278,10 @@ export function renderPublic(s: State, opt: { installHint: boolean; shared?: "" 
       ? `<span class="dot hist"></span>回放的時間點：${twFull(f.issued_at)}・<a href="#/history">換時間點</a>`
       : `<span class="dot"></span>${twTime(f.issued_at)} 更新（${ago(f.issued_at)}）・<a href="#/info">資料說明${nNotes ? `（${nNotes} 則提醒）` : ""}</a>・<button type="button" class="linkbtn" data-act="share">分享</button>${dataAgeLine(f)}`}
   </p>
+  ${a.covered ? contribCard(s, a.ratio) : ""}
   ${aftershockCard(f, s.history ? Date.parse(f.issued_at) : undefined)}
   ${rankCard(f)}
+  <a class="card logcta" href="#/log"><b>事後對答案</b><span>每一次地震發生前，模型有沒有提前看出來？和亂猜比一比 →</span></a>
 
   <details class="fold">
     <summary>這個數字是什麼意思？</summary>

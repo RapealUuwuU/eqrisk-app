@@ -48,6 +48,9 @@ export interface CatEvent {
   ml: number;
   depth: number;
   flat: number;
+  /** 震央（貢獻因子要標出是哪個地震；計算不用） */
+  lat?: number;
+  lon?: number;
 }
 
 export const DAY_US = 86_400_000_000;
@@ -74,7 +77,7 @@ export function makeCatalog(events: QuakeIn[], g: GridDef, mRef: number): CatEve
   for (const e of events) {
     if (!Number.isFinite(e.ml) || !(e.ml >= mRef)) continue;
     const flat = cellFlat(g, e.lat, e.lon);
-    if (flat >= 0) out.push({ t: e.t, ml: e.ml, depth: e.depth, flat });
+    if (flat >= 0) out.push({ t: e.t, ml: e.ml, depth: e.depth, flat, lat: e.lat, lon: e.lon });
   }
   return out.sort((a, b) => a.t - b.t);
 }
@@ -333,4 +336,95 @@ export function computeHazard(inp: HazardInput, t0: number): { nFull: number[][]
     }
   });
   return { nFull, nBg };
+}
+
+// ---------------- 貢獻因子（P2，2026-11-24） ----------------
+
+export interface Contribution {
+  /** 長期背景（完整模型裡的背景項，已校準）在區域內的期望數 */
+  bg: number;
+  /** 每個近期地震的期望數，由大到小 */
+  events: { t: number; ml: number; depth: number; lat?: number; lon?: number; n: number }[];
+  /** bg ＋ Σ events，等於 computeHazard 的 nFull 在區域內的加總（測試檢查） */
+  total: number;
+}
+
+/**
+ * 把完整模型在某個區域、某個時間長度的期望數拆成「長期背景＋每個近期地震」。
+ *
+ * 為什麼可以逐項拆：完整模型＝mu×背景＋K×Σ（每個地震的大森權重 × 平滑核），平滑是線性的。
+ * 唯一要注意的是 smooth() 會把總量調回平滑前（邊界外補 0 會漏掉一點），那個比例對整箱是同一個數，
+ * 所以每個地震用「自己那一箱」的比例，加起來就和整箱平滑的結果一樣（到捨入誤差）。
+ * weights＝每格落在區域內的面積比例（hazard.pointWeights）；h＝時間長度在 horizons 的索引。
+ */
+export function contributions(inp: HazardInput, t0: number, h: number, weights: ArrayLike<number>): Contribution {
+  const { grid: g, params: prm } = inp;
+  const [ni, nj] = gridShape(g);
+  const n = ni * nj;
+  const T = inp.horizons[h];
+  const f = inp.calibrationFull[h];
+  const rate = backgroundRate(inp.counts, inp.tStart, t0, g, prm);
+  let bg = 0;
+  for (let i = 0; i < n; i++) bg += rate[i] * weights[i];
+  bg *= prm.mu * T * f;
+  const events: Contribution["events"] = [];
+  if (prm.K !== 0) {
+    const cat = inp.catalog;
+    const a = before(cat, t0 - Math.trunc(prm.lookback_days * 86400) * 1_000_000);
+    const b = before(cat, t0);
+    const km = cellKm(g);
+    // 每個地震的大森權重（和 shortTerm 相同）與所在的規模箱
+    const wk: number[] = [], box: number[] = [];
+    const boxTotal = new Map<number, Float64Array>();
+    for (let k = a; k < b; k++) {
+      const e = cat[k];
+      const age = (t0 - e.t) / DAY_US;
+      const aEff = prm.deep_km > 0 && e.depth > prm.deep_km ? 0.0 : prm.alpha;
+      const boost = 10 ** (aEff * (e.ml - prm.m_ref));
+      let v: number;
+      if (prm.young_days > 0) {
+        v = omoriIntegral(age, T, prm.c, prm.p);
+        if (boost - 1.0 > 1e-12) v += prm.boost_amp * (boost - 1.0) * decayedOmoriIntegral(age, T, prm.c, prm.p, prm.young_days);
+      } else v = boost * omoriIntegral(age, T, prm.c, prm.p);
+      const bx = prm.d_frac <= 0 ? -1 : digitize(e.ml);
+      wk.push(v);
+      box.push(bx);
+      let field = boxTotal.get(bx);
+      if (!field) boxTotal.set(bx, (field = new Float64Array(n)));
+      field[e.flat] += v;
+    }
+    // 每箱：平滑寬度與「調回總量」的比例
+    const sigOf = (bx: number) => (bx < 0 ? prm.sigma_st : Math.sqrt(prm.sigma_st ** 2 + ((prm.d_frac * rupture_km(KERNEL_REPS[bx])) / km) ** 2));
+    const norm = new Map<number, number>();
+    for (const [bx, field] of boxTotal) {
+      const sig = sigOf(bx);
+      if (sig <= 0) { norm.set(bx, 1); continue; }
+      const s = npSum(gaussianFilter(field, ni, nj, sig));
+      norm.set(bx, s > 0 ? npSum(field) / s : 1);
+    }
+    // 單位地震（某格、某箱）平滑後落在區域內的量；同格同箱共用
+    const reach = new Map<string, number>();
+    const reachOf = (flat: number, bx: number) => {
+      const key = `${flat}:${bx}`;
+      let r = reach.get(key);
+      if (r === undefined) {
+        const sig = sigOf(bx);
+        const delta = new Float64Array(n);
+        delta[flat] = 1;
+        const sm = sig > 0 ? gaussianFilter(delta, ni, nj, sig) : delta;
+        r = 0;
+        for (let i = 0; i < n; i++) if (weights[i]) r += sm[i] * weights[i];
+        reach.set(key, r);
+      }
+      return r;
+    };
+    for (let k = a; k < b; k++) {
+      const e = cat[k];
+      const bx = box[k - a];
+      const val = prm.K * f * wk[k - a] * norm.get(bx)! * reachOf(e.flat, bx);
+      if (val > 0) events.push({ t: e.t, ml: e.ml, depth: e.depth, lat: e.lat, lon: e.lon, n: val });
+    }
+    events.sort((x, y) => y.n - x.n);
+  }
+  return { bg, events, total: bg + events.reduce((s, e) => s + e.n, 0) };
 }

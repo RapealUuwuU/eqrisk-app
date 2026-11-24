@@ -5,7 +5,8 @@
 // 畫面會在任意位置丟出例外；字串欄位若被塞進 HTML，還可能變成 XSS。所以載入時先檢查一遍，不合格就不用（審查 H1、H2）。
 import type { BacktestRow, DataStatus, Feed, RecentEvent } from "./schema";
 import { makeMockFeed } from "./mock";
-import { buildFeed, ModelError, validateEventsDoc, validateModel, type BaseModel } from "./model";
+import { buildFeed, ModelError, validateEventsDoc, validateModel, type BaseModel, type Built } from "./model";
+import type { HazardInput } from "../core/etas";
 import { EVENTS_URLS, MODEL_URL } from "./endpoints";
 
 const CACHE_KEY = "eqrisk.feed";
@@ -176,6 +177,16 @@ function loadModel(fetchFn: typeof fetch, url: string): Promise<BaseModel> {
 }
 
 /**
+ * 最近一次在手機上算 Feed 的輸入（貢獻因子用）。只在 issued_at 和畫面上的 Feed 相同時才能用：
+ * 快取、歷史回放、假資料都沒有輸入，畫面上就不顯示貢獻因子。
+ */
+export let lastHazard: { input: HazardInput; t0us: number; issued_at: string } | null = null;
+
+function remember(built: Built): void {
+  lastHazard = built.input && built.t0us !== undefined ? { input: built.input, t0us: built.t0us, issued_at: built.feed.issued_at } : null;
+}
+
+/**
  * 取得最新資料：模型檔＋暫時地震（依序試 urls，一個失敗就換下一個）→ 在手機上算出 Feed。
  * 都失敗時退回上次成功的資料；連上次的都沒有，就只用正式目錄算（data_status.warnings 寫明近期地震沒有算進去）；
  * 模型檔也載入不了才用示意用假資料。fetchFn、storage、urls、now 可以替換，方便測試。
@@ -201,6 +212,7 @@ export async function loadFeed(
         if (!doc.updated_at) throw new FeedError("伺服器還沒有成功抓到任何地震資料");
         const built = buildFeed(model, doc, now());
         const feed = validateFeed(built.feed);
+        remember(built);
         try {
           storage?.setItem(CACHE_KEY, JSON.stringify(feed));
         } catch {
@@ -218,6 +230,7 @@ export async function loadFeed(
   if (model) {
     try {
       const built = buildFeed(model, null, now());
+      remember(built);
       return { feed: validateFeed(built.feed), origin: "base", error, computeMs: built.computeMs, via: null };
     } catch (e) {
       errors.push(`計算：${reason(e)}`);
