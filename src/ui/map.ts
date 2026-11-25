@@ -250,9 +250,9 @@ const lineSwatch = (cls: 1 | 2, dashed: boolean) =>
 function faultLegend() {
   return (
     `<span class="lg-faults"><b>活動斷層</b>` +
-    `<span>${lineSwatch(1, false)}第一類（粗線）</span><span>${lineSwatch(2, false)}第二類（細線）</span>` +
+    `<span>${lineSwatch(1, false)}舊分類第一類（粗線）</span><span>${lineSwatch(2, false)}舊分類第二類（細線）</span>` +
     `<span>${lineSwatch(1, true)}虛線＝推測或隱伏</span>` +
-    `<small class="lg-note">點線看說明。沒畫線的地方也可能發生地震；斷層線不是地震預報。` +
+    `<small class="lg-note">點線看說明。地調所 2025 年 10 月起不再分第一類／第二類，粗細只是舊分類，不代表危險高低。沒畫線的地方也可能發生地震；斷層線不是地震預報。` +
     `資料：經濟部地質調查及礦業管理中心「臺灣活動斷層分布圖」（線）、財團法人住宅地震保險基金「台灣地區活動斷層表」（文字），皆為政府資料開放授權條款－第1版。</small></span>`
   );
 }

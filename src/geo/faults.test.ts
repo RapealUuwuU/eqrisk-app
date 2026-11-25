@@ -61,10 +61,9 @@ describe("faults.json", () => {
 describe("點開的說明", () => {
   const base: Fault = data.faults.find((f) => f.name === "彰化斷層")!;
 
-  it("有名稱、類別、縣市、範圍、地質特性、年度、來源；最大規模與機率顯示待查", () => {
+  it("有名稱、舊分類、縣市、範圍、地質特性、年度、來源", () => {
     const html = faultSheetHtml(base, false);
-    for (const s of ["彰化斷層", "第一類活動斷層", "彰化縣", "地質特性", "2010 年度表", "住宅地震保險基金", "政府資料開放授權條款", "推測或隱伏"]) expect(html).toContain(s);
-    expect(html.split(PENDING_TEXT).length - 1).toBe(2);
+    for (const s of ["彰化斷層", "舊分類", "第一類活動斷層", "2025 年 10 月起不再分", "彰化縣", "地質特性", "2010 年度表", "住宅地震保險基金", "政府資料開放授權條款", "推測或隱伏"]) expect(html).toContain(s);
     // 線圖和舊表分類不同時，另列舊表分類
     expect(html).toContain("2010 年文字表的分類：存疑性活動斷層");
   });
@@ -86,11 +85,55 @@ describe("點開的說明", () => {
     expect(html).not.toContain("<b>x</b>");
   });
 
+  it("TEM 找不到對應的斷層，最大規模與機率顯示待查", () => {
+    const f = data.faults.find((x) => x.name === "觸口斷層")!;
+    expect(f.tem).toBeNull();
+    expect(faultSheetHtml(f, true).split(PENDING_TEXT).length - 1).toBe(2);
+  });
+
   it("有出處的數字會連同出處顯示", () => {
-    const html = faultSheetHtml({ ...base, max_mag: { value: "6.6", source: "某報告" } }, true);
+    const html = faultSheetHtml({ ...base, max_mag: { value: "6.6", source: "某報告" }, prob: null }, true);
     expect(html).toContain("6.6");
     expect(html).toContain("某報告");
     expect(html.split(PENDING_TEXT).length - 1).toBe(1);
+  });
+});
+
+describe("TEM 2020 的規模與機率", () => {
+  const get = (n: string) => data.faults.find((f) => f.name === n)!;
+
+  it("數字和 Shyu et al. 2020 表 1、TEM 機率圖一致（抽查）", () => {
+    expect(get("車籠埔斷層").max_mag?.value).toBe("Mw 7.60–7.81");
+    expect(get("車籠埔斷層").prob?.value).toBe("50 年內 <1%");
+    expect(get("米崙斷層").max_mag?.value).toBe("Mw 6.53–6.56");
+    expect(get("米崙斷層").prob?.value).toBe("50 年內 88%");
+    expect(get("山腳斷層").max_mag?.value).toBe("Mw 7.01–7.03");
+    expect(get("初鄉斷層").prob?.value).toBe("50 年內 37%");
+  });
+
+  it("併入較大構造的斷層加註 TEM 以哪條計算；推測的對應要標明", () => {
+    expect(get("大甲斷層").tem?.via).toBe("TEM 以「彰化斷層」整條計算");
+    expect(get("瑞穗斷層").tem?.via).toBe("TEM 以「花東縱谷斷層」整條計算");
+    expect(get("鐵砧山斷層").tem?.via).toContain("推測");
+    expect(faultSheetHtml(get("池上斷層"), true)).toContain("TEM 以「花東縱谷斷層」整條計算");
+    expect(get("車籠埔斷層").tem?.via).toBeNull();
+  });
+
+  it("每個數字都有出處；找不到依據的維持待查", () => {
+    const pending = data.faults.filter((f) => !f.max_mag).map((f) => f.name).sort();
+    expect(pending).toEqual(["利吉斷層", "口宵里斷層", "嶺頂斷層", "大尖山斷層", "奇美斷層", "左鎮斷層", "玉里斷層", "觸口斷層", "車瓜林斷層"].sort());
+    for (const f of data.faults) {
+      if (f.max_mag) expect(f.max_mag.source).toContain("Shyu et al. 2020");
+      if (f.prob) expect(f.prob.source).toContain("TEM 2020");
+      if (f.max_mag) expect(f.tem?.basis.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("說明裡註明是學術模型的估計，不是預報", () => {
+    const html = faultSheetHtml(get("米崙斷層"), true);
+    expect(html).toContain("學術模型的估計");
+    expect(html).toContain("不是地震預報");
+    expect(html).not.toMatch(/安全/);
   });
 
   it("地質特性摘要取第一句，太長就截斷並保留全文", () => {
