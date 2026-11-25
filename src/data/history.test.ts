@@ -10,10 +10,17 @@ const fileOf = (name: string) => all[`../../public/history/${name}`];
 const index = fileOf("index.json") as { quakes: Record<string, unknown>[] };
 
 describe("歷史回放清單", () => {
-  it("實際的清單：四個地震、每個四個時間點", () => {
+  it("實際的清單：四個代表性地震各四個時間點；其他 M6 以上各兩個時間點", () => {
     const idx = validateHistoryIndex(index);
-    expect(idx.quakes.map((q) => q.id)).toEqual(["2016-meinong", "2018-hualien", "2022-chishang", "2024-hualien"]);
-    for (const q of idx.quakes) expect(q.snapshots.map((s) => s.label)).toEqual(["主震前 1 小時", "主震後 1 小時", "主震後 1 天", "主震後 7 天"]);
+    const featured = idx.quakes.filter((q) => !q.auto), auto = idx.quakes.filter((q) => q.auto);
+    expect(featured.map((q) => q.id)).toEqual(["2016-meinong", "2018-hualien", "2022-chishang", "2024-hualien"]);
+    for (const q of featured) expect(q.snapshots.map((s) => s.label)).toEqual(["主震前 1 小時", "主震後 1 小時", "主震後 1 天", "主震後 7 天"]);
+    expect(auto.length).toBeGreaterThanOrEqual(60);
+    for (const q of auto) {
+      expect(q.ml).toBeGreaterThanOrEqual(6);
+      expect(q.snapshots.map((s) => s.label)).toEqual(["主震前 1 小時", "主震後 1 小時"]);
+    }
+    expect(new Set(idx.quakes.map((q) => q.id)).size).toBe(idx.quakes.length);
     expect(findSnapshot(idx, "2024-hualien-after1h")?.quake.ml).toBeGreaterThanOrEqual(7);
     expect(findSnapshot(idx, "nope")).toBeNull();
   });
@@ -59,7 +66,9 @@ describe("public/history 裡的每一份資料", () => {
     const idx = validateHistoryIndex(index);
     for (const q of idx.quakes) {
       const feed = validateFeed(fileOf(`${q.id}-after1h.json`));
-      expect(pickMainshock(feed)?.ml).toBeCloseTo(q.ml, 1);
+      // 自動加入的 M6 有些是餘震：首頁餘震卡挑「最近最大的」，可能是更大的主震，所以只要求不小於它
+      if (q.auto) expect(pickMainshock(feed)!.ml).toBeGreaterThanOrEqual(q.ml - 0.05);
+      else expect(pickMainshock(feed)?.ml).toBeCloseTo(q.ml, 1);
     }
   });
 });
