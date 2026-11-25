@@ -208,7 +208,7 @@ function logDetail(log: VerifyLog, r: LogRow, d: LogDetail, replay: { id: string
 
 /** 倍數隨時間：橫軸是「離發震幾小時」（對稱對數刻度），縱軸是倍數（對數），紅線是地震發生的時間 */
 export function curveSvg(pts: CurvePoint[], hit: number): string {
-  const W = 320, H = 170, L = 34, R = 8, T = 10, B = 28;
+  const W = 320, H = 170, L = 34, R = 20, T = 10, B = 28;
   const sx = (h: number) => Math.sign(h) * Math.log10(1 + Math.abs(h));
   const xs = pts.map((p) => sx(p[0]));
   const x0 = Math.min(...xs, sx(-720)), x1 = Math.max(...xs, sx(168));
