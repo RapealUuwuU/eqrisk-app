@@ -1,0 +1,837 @@
+{
+ "_sources": {
+  "table2": "Gao, J.-C., Kao, J.-C., Chan, C.-H., Chuang, R.Y., Chen, C.-H., Shyu, J.B.H., Ching, K.-E., Wang, Y., Ma, K.-F. (2026) Probabilistic seismic hazard assessment for Taiwan: Updates and improvements in TEM PSHA2025. Engineering Geology 371:108903, doi:10.1016/j.enggeo.2026.108903. Table 2 (pp.7-8): Mw(W&C) with ±, Mw(Y&M), mean geologic slip rate (range), recurrence interval (from Mw(Y&M) and mean geologic slip rate). Where a structure has a '-1' row, Table 2 lists only that row.",
+  "table4": "Same paper, Table 4 (p.9): time elapsed since last event, 50-year probability under Poisson and under the time-dependent BPT model; only the main rows (mean geologic slip rate) are kept, not the rows marked 1 (mean geodetic slip rate). IDs 13 and 15 share the 1935 event.",
+  "license": "(c) 2026 Elsevier B.V., all rights reserved (incl. text and data mining). Only individual numbers are cited with the source; no tables or figures are reproduced."
+ },
+ "structures": [
+  {
+   "no": 1,
+   "row": "1-1",
+   "en": "Shanchiao fault",
+   "type": "N",
+   "length_km": 54.1,
+   "mw_wc": 7.01,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 7.02,
+   "slip_mm_yr": 1.66,
+   "slip_range": [
+    1.1,
+    2.94
+   ],
+   "ri_yr": 807,
+   "bpt": {
+    "time_elapsed_yr": 331,
+    "ri_yr": 807,
+    "p50_poisson": 0.06007,
+    "p50_bpt": 0.043224
+   }
+  },
+  {
+   "no": 2,
+   "row": "2",
+   "en": "Shuanglienpo structure",
+   "type": "R",
+   "length_km": 18.7,
+   "mw_wc": 6.44,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.35,
+   "slip_mm_yr": 0.13,
+   "slip_range": [
+    0.06,
+    0.52
+   ],
+   "ri_yr": 4762
+  },
+  {
+   "no": 3,
+   "row": "3",
+   "en": "Yangmei structure",
+   "type": "R",
+   "length_km": 22.1,
+   "mw_wc": 6.03,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 5.88,
+   "slip_mm_yr": 0.21,
+   "slip_range": [
+    0.11,
+    0.74
+   ],
+   "ri_yr": 1715
+  },
+  {
+   "no": 4,
+   "row": "4",
+   "en": "Hukou fault",
+   "type": "R",
+   "length_km": 25.6,
+   "mw_wc": 6.77,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.71,
+   "slip_mm_yr": 0.8,
+   "slip_range": [
+    0.36,
+    3.65
+   ],
+   "ri_yr": 1175
+  },
+  {
+   "no": 5,
+   "row": "5-1",
+   "en": "Fengshan River strike-slip structure",
+   "type": "SS",
+   "length_km": 30.6,
+   "mw_wc": 6.82,
+   "mw_wc_pm": 0.23,
+   "mw_ym": 6.79,
+   "slip_mm_yr": 3.17,
+   "slip_range": [
+    1.8,
+    10.0
+   ],
+   "ri_yr": 325
+  },
+  {
+   "no": 6,
+   "row": "6",
+   "en": "Hsinchu fault",
+   "type": "R",
+   "length_km": 14.5,
+   "mw_wc": 6.41,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.31,
+   "slip_mm_yr": 0.4,
+   "slip_range": [
+    0.18,
+    1.57
+   ],
+   "ri_yr": 1475
+  },
+  {
+   "no": 7,
+   "row": "7-1",
+   "en": "Hsincheng fault",
+   "type": "R",
+   "length_km": 28.5,
+   "mw_wc": 7.06,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 7.03,
+   "slip_mm_yr": 0.88,
+   "slip_range": [
+    0.39,
+    4.09
+   ],
+   "ri_yr": 1546
+  },
+  {
+   "no": 8,
+   "row": "8",
+   "en": "Hsinchu frontal structure",
+   "type": "R",
+   "length_km": 12.1,
+   "mw_wc": 6.48,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.38,
+   "slip_mm_yr": 1.38,
+   "slip_range": [
+    0.59,
+    6.64
+   ],
+   "ri_yr": 464
+  },
+  {
+   "no": 9,
+   "row": "9-1",
+   "en": "Touhuanping structure",
+   "type": "SS",
+   "length_km": 25.8,
+   "mw_wc": 6.54,
+   "mw_wc_pm": 0.23,
+   "mw_ym": 6.51,
+   "slip_mm_yr": 1.95,
+   "slip_range": [
+    0.71,
+    3.37
+   ],
+   "ri_yr": 385
+  },
+  {
+   "no": 10,
+   "row": "10",
+   "en": "Miaoli frontal structure",
+   "type": "R",
+   "length_km": 30.9,
+   "mw_wc": 6.73,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.67,
+   "slip_mm_yr": 2.94,
+   "slip_range": [
+    2.58,
+    3.3
+   ],
+   "ri_yr": 306
+  },
+  {
+   "no": 11,
+   "row": "11",
+   "en": "Tunglo structure",
+   "type": "R",
+   "length_km": 15.7,
+   "mw_wc": 6.17,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.04,
+   "slip_mm_yr": 0.5,
+   "slip_range": [
+    0.19,
+    2.63
+   ],
+   "ri_yr": 860
+  },
+  {
+   "no": 12,
+   "row": "12",
+   "en": "East Miaoli structure",
+   "type": "R",
+   "length_km": 14.4,
+   "mw_wc": 6.19,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.06,
+   "slip_mm_yr": 0.84,
+   "slip_range": [
+    0.36,
+    3.89
+   ],
+   "ri_yr": 524
+  },
+  {
+   "no": 13,
+   "row": "13-1",
+   "en": "Shihtan fault",
+   "type": "R",
+   "length_km": 30.7,
+   "mw_wc": 6.85,
+   "mw_wc_pm": 0.23,
+   "mw_ym": 6.8,
+   "slip_mm_yr": 1.38,
+   "slip_range": [
+    0.61,
+    5.32
+   ],
+   "ri_yr": 746,
+   "bpt": {
+    "time_elapsed_yr": 90,
+    "ri_yr": 746,
+    "p50_poisson": 0.064805,
+    "p50_bpt": 0.000162
+   }
+  },
+  {
+   "no": 14,
+   "row": "14",
+   "en": "Sanyi fault",
+   "type": "R",
+   "length_km": 29.8,
+   "mw_wc": 7.04,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 7.02,
+   "slip_mm_yr": 0.97,
+   "slip_range": [
+    0.41,
+    4.61
+   ],
+   "ri_yr": 1403
+  },
+  {
+   "no": 15,
+   "row": "15-1",
+   "en": "Tuntzuchiao fault",
+   "type": "SS",
+   "length_km": 27.0,
+   "mw_wc": 6.87,
+   "mw_wc_pm": 0.23,
+   "mw_ym": 6.83,
+   "slip_mm_yr": 0.47,
+   "slip_range": [
+    0.23,
+    1.67
+   ],
+   "ri_yr": 2299,
+   "bpt": {
+    "time_elapsed_yr": 90,
+    "ri_yr": 2298,
+    "p50_poisson": 0.021515,
+    "p50_bpt": 3.29e-14
+   }
+  },
+  {
+   "no": 16,
+   "row": "16",
+   "en": "Changhua fault",
+   "type": "R",
+   "length_km": 82.2,
+   "mw_wc": 7.57,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 7.77,
+   "slip_mm_yr": 1.77,
+   "slip_range": [
+    0.9,
+    6.63
+   ],
+   "ri_yr": 2653,
+   "bpt": {
+    "time_elapsed_yr": 176,
+    "ri_yr": 2652,
+    "p50_poisson": 0.018673,
+    "p50_bpt": 3.77e-10
+   }
+  },
+  {
+   "no": 17,
+   "row": "17",
+   "en": "Chelungpu fault",
+   "type": "R",
+   "length_km": 91.9,
+   "mw_wc": 7.6,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 7.81,
+   "slip_mm_yr": 6.94,
+   "slip_range": [
+    6.94,
+    6.94
+   ],
+   "ri_yr": 728,
+   "bpt": {
+    "time_elapsed_yr": 25,
+    "ri_yr": 727,
+    "p50_poisson": 0.066393,
+    "p50_bpt": 2.77e-08
+   }
+  },
+  {
+   "no": 18,
+   "row": "18",
+   "en": "Tamaopu - Shuangtung fault",
+   "type": "R",
+   "length_km": 69.2,
+   "mw_wc": 6.96,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.92,
+   "slip_mm_yr": 1.0,
+   "slip_range": [
+    0.42,
+    4.88
+   ],
+   "ri_yr": 1200
+  },
+  {
+   "no": 19,
+   "row": "19-1",
+   "en": "Chiuchiungkeng fault",
+   "type": "R",
+   "length_km": 33.6,
+   "mw_wc": 6.87,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.83,
+   "slip_mm_yr": 4.66,
+   "slip_range": [
+    1.87,
+    23.39
+   ],
+   "ri_yr": 234
+  },
+  {
+   "no": 20,
+   "row": "20-1",
+   "en": "Meishan fault",
+   "type": "SS",
+   "length_km": 25.2,
+   "mw_wc": 6.43,
+   "mw_wc_pm": 0.23,
+   "mw_ym": 6.4,
+   "slip_mm_yr": 2.51,
+   "slip_range": [
+    2.5,
+    2.54
+   ],
+   "ri_yr": 259,
+   "bpt": {
+    "time_elapsed_yr": 119,
+    "ri_yr": 258,
+    "p50_poisson": 0.1756,
+    "p50_bpt": 0.197821
+   }
+  },
+  {
+   "no": 21,
+   "row": "21",
+   "en": "Chiayi frontal structure",
+   "type": "R",
+   "length_km": 34.1,
+   "mw_wc": 7.21,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 7.24,
+   "slip_mm_yr": 3.36,
+   "slip_range": [
+    1.4,
+    16.12
+   ],
+   "ri_yr": 566
+  },
+  {
+   "no": 22,
+   "row": "22",
+   "en": "Muchiliao - Liuchia fault",
+   "type": "R",
+   "length_km": 26.4,
+   "mw_wc": 6.85,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.8,
+   "slip_mm_yr": 5.75,
+   "slip_range": [
+    4.4,
+    7.1
+   ],
+   "ri_yr": 181,
+   "bpt": {
+    "time_elapsed_yr": 163,
+    "ri_yr": 180,
+    "p50_poisson": 0.241528,
+    "p50_bpt": 0.42665
+   }
+  },
+  {
+   "no": 23,
+   "row": "23",
+   "en": "North Chungchou structure",
+   "type": "R",
+   "length_km": 18.6,
+   "mw_wc": 6.26,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.14,
+   "slip_mm_yr": 3.43,
+   "slip_range": [
+    1.3,
+    6.28
+   ],
+   "ri_yr": 143
+  },
+  {
+   "no": 24,
+   "row": "24-1",
+   "en": "Hsinhua fault",
+   "type": "SS",
+   "length_km": 14.8,
+   "mw_wc": 6.25,
+   "mw_wc_pm": 0.23,
+   "mw_ym": 6.22,
+   "slip_mm_yr": 2.65,
+   "slip_range": [
+    0.8,
+    4.5
+   ],
+   "ri_yr": 200,
+   "bpt": {
+    "time_elapsed_yr": 78,
+    "ri_yr": 200,
+    "p50_poisson": 0.221199,
+    "p50_bpt": 0.219175
+   }
+  },
+  {
+   "no": 25,
+   "row": "25",
+   "en": "Houchiali fault",
+   "type": "R",
+   "length_km": 12.2,
+   "mw_wc": 5.97,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 5.82,
+   "slip_mm_yr": 6.2,
+   "slip_range": [
+    2.65,
+    9.75
+   ],
+   "ri_yr": 55
+  },
+  {
+   "no": 26,
+   "row": "26-1",
+   "en": "Chishan fault",
+   "type": "SS/R",
+   "length_km": 40.0,
+   "mw_wc": 6.78,
+   "mw_wc_pm": 0.23,
+   "mw_ym": 6.74,
+   "slip_mm_yr": 1.1,
+   "slip_range": [
+    0.72,
+    1.5
+   ],
+   "ri_yr": 882
+  },
+  {
+   "no": 27,
+   "row": "27",
+   "en": "Hsiaokangshan fault",
+   "type": "R",
+   "length_km": 10.6,
+   "mw_wc": 6.23,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.11,
+   "slip_mm_yr": 5.18,
+   "slip_range": [
+    4.26,
+    6.61
+   ],
+   "ri_yr": 91
+  },
+  {
+   "no": 28,
+   "row": "28-1",
+   "en": "Kaoping River structure",
+   "type": "SS/R",
+   "length_km": 33.4,
+   "mw_wc": 6.88,
+   "mw_wc_pm": 0.23,
+   "mw_ym": 6.84,
+   "slip_mm_yr": 0.22,
+   "slip_range": [
+    0.11,
+    0.69
+   ],
+   "ri_yr": 4950
+  },
+  {
+   "no": 29,
+   "row": "29-1",
+   "en": "Chaochou fault",
+   "type": "SS/R",
+   "length_km": 99.3,
+   "mw_wc": 7.27,
+   "mw_wc_pm": 0.23,
+   "mw_ym": 7.27,
+   "slip_mm_yr": 0.7,
+   "slip_range": [
+    0.4,
+    2.26
+   ],
+   "ri_yr": 2857
+  },
+  {
+   "no": 30,
+   "row": "30-1",
+   "en": "Hengchun fault",
+   "type": "SS/R",
+   "length_km": 42.4,
+   "mw_wc": 7.08,
+   "mw_wc_pm": 0.23,
+   "mw_ym": 7.04,
+   "slip_mm_yr": 4.45,
+   "slip_range": [
+    2.89,
+    6.14
+   ],
+   "ri_yr": 308
+  },
+  {
+   "no": 31,
+   "row": "31",
+   "en": "Hengchun offshore structure",
+   "type": "R",
+   "length_km": 20.4,
+   "mw_wc": 6.41,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.31,
+   "slip_mm_yr": 3.84,
+   "slip_range": [
+    1.74,
+    7.95
+   ],
+   "ri_yr": 154
+  },
+  {
+   "no": 32,
+   "row": "32",
+   "en": "Milun fault",
+   "type": "SS/R",
+   "length_km": 32.6,
+   "mw_wc": 6.56,
+   "mw_wc_pm": 0.23,
+   "mw_ym": 6.53,
+   "slip_mm_yr": 10.15,
+   "slip_range": [
+    9.92,
+    10.47
+   ],
+   "ri_yr": 76,
+   "bpt": {
+    "time_elapsed_yr": 73,
+    "ri_yr": 75,
+    "p50_poisson": 0.482683,
+    "p50_bpt": 0.759806
+   }
+  },
+  {
+   "no": 33,
+   "row": "33",
+   "en": "Longitudinal Valley fault",
+   "type": "R/SS",
+   "length_km": 147.5,
+   "mw_wc": 7.52,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 7.7,
+   "slip_mm_yr": 11.35,
+   "slip_range": [
+    5.13,
+    18.68
+   ],
+   "ri_yr": 369,
+   "bpt": {
+    "time_elapsed_yr": 73,
+    "ri_yr": 369,
+    "p50_poisson": 0.126677,
+    "p50_bpt": 0.01671
+   }
+  },
+  {
+   "no": 34,
+   "row": "34",
+   "en": "Central Range structure",
+   "type": "R",
+   "length_km": 86.2,
+   "mw_wc": 7.38,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 7.49,
+   "slip_mm_yr": 7.28,
+   "slip_range": [
+    4.76,
+    11.16
+   ],
+   "ri_yr": 401
+  },
+  {
+   "no": 35,
+   "row": "35",
+   "en": "Luyeh fault",
+   "type": "R",
+   "length_km": 19.6,
+   "mw_wc": 6.24,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.13,
+   "slip_mm_yr": 5.28,
+   "slip_range": [
+    3.55,
+    8.02
+   ],
+   "ri_yr": 93
+  },
+  {
+   "no": 36,
+   "row": "36-1",
+   "en": "Taimali coastline structure",
+   "type": "R/SS",
+   "length_km": 43.0,
+   "mw_wc": 6.87,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.82,
+   "slip_mm_yr": 7.32,
+   "slip_range": [
+    5.74,
+    9.03
+   ],
+   "ri_yr": 143
+  },
+  {
+   "no": 37,
+   "row": "37-1",
+   "en": "Northern Ilan structure",
+   "type": "N",
+   "length_km": 74.9,
+   "mw_wc": 7.26,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 7.32,
+   "slip_mm_yr": 3.29,
+   "slip_range": [
+    0.96,
+    6.27
+   ],
+   "ri_yr": 657
+  },
+  {
+   "no": 38,
+   "row": "38-1",
+   "en": "Southern Ilan structure",
+   "type": "N",
+   "length_km": 21.9,
+   "mw_wc": 6.58,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.6,
+   "slip_mm_yr": 5.48,
+   "slip_range": [
+    4.47,
+    6.92
+   ],
+   "ri_yr": 151
+  },
+  {
+   "no": 39,
+   "row": "39",
+   "en": "Chushiang structure",
+   "type": "R/SS",
+   "length_km": 19.8,
+   "mw_wc": 6.0,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 5.86,
+   "slip_mm_yr": 2.9,
+   "slip_range": [
+    1.3,
+    4.5
+   ],
+   "ri_yr": 121
+  },
+  {
+   "no": 40,
+   "row": "40",
+   "en": "Gukeng structure",
+   "type": "SS",
+   "length_km": 9.2,
+   "mw_wc": 6.07,
+   "mw_wc_pm": 0.23,
+   "mw_ym": 6.04,
+   "slip_mm_yr": 0.94,
+   "slip_range": [
+    0.56,
+    2.52
+   ],
+   "ri_yr": 457
+  },
+  {
+   "no": 41,
+   "row": "41",
+   "en": "Tainan frontal structure",
+   "type": "R",
+   "length_km": 32.9,
+   "mw_wc": 7.14,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 7.14,
+   "slip_mm_yr": 0.92,
+   "slip_range": [
+    0.45,
+    3.5
+   ],
+   "ri_yr": 1727
+  },
+  {
+   "no": 42,
+   "row": "42",
+   "en": "Longchuan structure",
+   "type": "R",
+   "length_km": 20.7,
+   "mw_wc": 6.54,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.46,
+   "slip_mm_yr": 1.7,
+   "slip_range": [
+    0.6,
+    7.83
+   ],
+   "ri_yr": 418
+  },
+  {
+   "no": 43,
+   "row": "43",
+   "en": "Youchang structure",
+   "type": "R/SS",
+   "length_km": 15.5,
+   "mw_wc": 6.39,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.28,
+   "slip_mm_yr": 1.64,
+   "slip_range": [
+    0.92,
+    5.46
+   ],
+   "ri_yr": 348
+  },
+  {
+   "no": 44,
+   "row": "44-1",
+   "en": "Fengshan hills frontal structure",
+   "type": "R",
+   "length_km": 19.1,
+   "mw_wc": 6.87,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.83,
+   "slip_mm_yr": 0.92,
+   "slip_range": [
+    0.4,
+    4.24
+   ],
+   "ri_yr": 1185
+  },
+  {
+   "no": 45,
+   "row": "45-1",
+   "en": "Fengshan structure",
+   "type": "SS/R",
+   "length_km": 16.8,
+   "mw_wc": 6.5,
+   "mw_wc_pm": 0.23,
+   "mw_ym": 6.47,
+   "slip_mm_yr": 3.0,
+   "slip_range": [
+    1.0,
+    5.0
+   ],
+   "ri_yr": 237
+  },
+  {
+   "no": 46,
+   "row": "46",
+   "en": "South Chungchou structure",
+   "type": "R",
+   "length_km": 14.6,
+   "mw_wc": 6.16,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.04,
+   "slip_mm_yr": 2.84,
+   "slip_range": [
+    0.62,
+    5.8
+   ],
+   "ri_yr": 155
+  },
+  {
+   "no": 47,
+   "row": "47",
+   "en": "Kouhsiaoli fault",
+   "type": "R",
+   "length_km": 20.9,
+   "mw_wc": 6.3,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.19,
+   "slip_mm_yr": 9.85,
+   "slip_range": [
+    3.01,
+    20.38
+   ],
+   "ri_yr": 52
+  },
+  {
+   "no": 48,
+   "row": "48-1",
+   "en": "Chekualin fault",
+   "type": "R/SS",
+   "length_km": 25.6,
+   "mw_wc": 6.71,
+   "mw_wc_pm": 0.25,
+   "mw_ym": 6.65,
+   "slip_mm_yr": 5.55,
+   "slip_range": [
+    2.71,
+    9.23
+   ],
+   "ri_yr": 159
+  }
+ ]
+}

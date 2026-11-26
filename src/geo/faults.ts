@@ -26,8 +26,12 @@ export interface Fault {
   tem: { no: number; name: string; via: string | null; basis: string } | null;
   /** 整條構造一次破裂時的規模（TEM 2020） */
   max_mag: SourcedValue | null;
+  /** 平均多久發生一次（TEM PSHA2025 表 2 的再現週期） */
+  ri: SourcedValue | null;
   /** 未來 50 年發生這種地震的機率（TEM 2020） */
   prob: SourcedValue | null;
+  /** 考慮上次發生時間的 50 年機率（BPT，TEM PSHA2025 表 4）；表上沒有就是 null */
+  bpt: SourcedValue | null;
 }
 
 export interface FaultLine {
@@ -107,13 +111,15 @@ export function faultSheetHtml(f: Fault, observed: boolean): string {
     ${row("範圍", f.extent ? esc(f.extent) : "—")}
     ${row("地質特性", geo ? `${esc(geo.head)}${geo.rest ? `<details><summary>全文</summary>${esc(geo.rest)}</details>` : ""}` : "—")}
     ${row("最大規模", `${sourced(f.max_mag)}${f.max_mag ? `<br><small>整條構造一次破裂時的規模（依破裂面積推估）</small>${via}` : ""}`)}
-    ${row("發生機率", `${sourced(f.prob)}${f.prob ? `<br><small>未來 50 年發生這種地震的機率${f.tem?.via ? "（以整條構造計算）" : ""}</small><br><small class="fp-longterm">長期地質機率（數十年尺度），不是短期地震預報</small>` : ""}`)}
+    ${row("平均幾年一次", f.ri ? `${sourced(f.ri)}<br><small>平均值；實際間隔可長可短</small>` : sourced(null))}
+    ${row("發生機率", `${sourced(f.prob)}${f.prob ? `<br><small>以平均再現週期換算、假設隨機發生（不考慮上次發生多久了）${f.tem?.via ? "；以整條構造計算" : ""}</small>` : ""}${f.bpt ? `<br>考慮上次發生時間（BPT）：${sourced(f.bpt)}` : ""}${f.prob ? `<br><small class="fp-longterm">長期地質機率（數十年尺度），不是短期地震預報</small>` : ""}`)}
     ${row("資料年度", yearText)}
   </table>
   ${/\?/.test(`${f.extent}${f.geology}`) ? `<p class="fp-note">文字裡的「?」是原始資料就有的缺字。</p>` : ""}
   <p class="fp-src">斷層線：經濟部地質調查及礦業管理中心「臺灣活動斷層分布圖」，<a href="https://data.gov.tw/dataset/5976" target="_blank" rel="noopener">政府資料開放平臺</a>，政府資料開放授權條款－第1版（另見 <a href="https://fault.gsmma.gov.tw/" target="_blank" rel="noopener">活動斷層觀測網</a>）。<br>
   文字：財團法人住宅地震保險基金「台灣地區活動斷層表」，<a href="https://data.gov.tw/dataset/11445" target="_blank" rel="noopener">政府資料開放平臺</a>，政府資料開放授權條款－第1版。</p>
-  ${f.max_mag ? `<p class="fp-src">規模與機率：臺灣地震模型 TEM 2020（Shyu et al. 2020，<a href="https://doi.org/10.3319/TAO.2020.06.08.01" target="_blank" rel="noopener">TAO 31(4):469</a>；<a href="https://tem.tw/TEM2020/TEM_fault_prob.html" target="_blank" rel="noopener">TEM 網站</a>），是學術模型的估計。</p>` : ""}
+  ${f.max_mag ? `<p class="fp-src">規模、再現週期與機率：臺灣地震模型 TEM PSHA2025（Gao et al. 2026，<a href="https://doi.org/10.1016/j.enggeo.2026.108903" target="_blank" rel="noopener">Engineering Geology 371:108903</a>），是學術模型的估計。</p>` : ""}
+  <p class="fp-src">海域另有 54 條孕震構造（Chen &amp; Shyu 2026，<a href="https://doi.org/10.1785/0120250009" target="_blank" rel="noopener">BSSA 116:26–51</a>），不在本圖層。</p>
   <p class="fp-warn">斷層線只是參考：沒畫線的地方也可能發生地震，這不是地震預報。</p>
 </div>`;
 }

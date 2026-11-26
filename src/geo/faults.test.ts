@@ -88,7 +88,7 @@ describe("點開的說明", () => {
   it("TEM 找不到對應的斷層，最大規模與機率顯示待查", () => {
     const f = data.faults.find((x) => x.name === "觸口斷層")!;
     expect(f.tem).toBeNull();
-    expect(faultSheetHtml(f, true).split(PENDING_TEXT).length - 1).toBe(2);
+    expect(faultSheetHtml(f, true).split(PENDING_TEXT).length - 1).toBe(3); // 最大規模、平均幾年一次、發生機率
   });
 
   it("有出處的數字會連同出處顯示", () => {
@@ -99,16 +99,30 @@ describe("點開的說明", () => {
   });
 });
 
-describe("TEM 2020 的規模與機率", () => {
+describe("TEM PSHA2025 的規模、再現週期與機率", () => {
   const get = (n: string) => data.faults.find((f) => f.name === n)!;
 
-  it("數字和 Shyu et al. 2020 表 1、TEM 機率圖一致（抽查）", () => {
-    expect(get("車籠埔斷層").max_mag?.value).toBe("Mw 7.60–7.81");
-    expect(get("車籠埔斷層").prob?.value).toBe("50 年內 <1%");
-    expect(get("米崙斷層").max_mag?.value).toBe("Mw 6.53–6.56");
-    expect(get("米崙斷層").prob?.value).toBe("50 年內 88%");
-    expect(get("山腳斷層").max_mag?.value).toBe("Mw 7.01–7.03");
-    expect(get("初鄉斷層").prob?.value).toBe("50 年內 37%");
+  it("數字和 Gao et al. 2026 表 2、表 4 一致（抽查）", () => {
+    expect(get("車籠埔斷層").max_mag?.value).toBe("Mw 7.60 ± 0.25");
+    expect(get("車籠埔斷層").ri?.value).toBe("平均約 728 年一次");
+    expect(get("車籠埔斷層").bpt?.value).toBe("50 年內低於 0.01%（距上次 25 年）");
+    expect(get("米崙斷層").max_mag?.value).toBe("Mw 6.56 ± 0.23");
+    expect(get("米崙斷層").ri?.value).toBe("平均約 76 年一次");
+    expect(get("米崙斷層").prob?.value).toBe("50 年內約 48%");
+    expect(get("米崙斷層").bpt?.value).toBe("50 年內約 76%（距上次 73 年）");
+    expect(get("米崙斷層").prob?.source).toContain("舊版 TEM 2020 機率圖為 88%");
+    expect(get("山腳斷層").max_mag?.value).toBe("Mw 7.01 ± 0.25");
+    expect(get("車瓜林斷層").ri?.value).toBe("平均約 159 年一次");
+    expect(get("口宵里斷層").ri?.value).toBe("平均約 52 年一次");
+    expect(get("車瓜林斷層").bpt).toBeNull();
+  });
+
+  it("50 年機率 = 1 − exp(−50/再現週期)，和表 4 的 Poisson 欄一致", () => {
+    // 表 4 的 Poisson 欄用未四捨五入的再現週期（米崙約 75.9 年、車籠埔約 727.7 年），表 2 印成 76、728，所以只比到小數第 2 位
+    const p = (ri: number) => 1 - Math.exp(-50 / ri);
+    expect(p(76)).toBeCloseTo(0.482683, 2);
+    expect(p(728)).toBeCloseTo(0.066393, 2);
+    expect(get("車籠埔斷層").prob?.value).toBe("50 年內約 6.6%");
   });
 
   it("併入較大構造的斷層加註 TEM 以哪條計算；推測的對應要標明", () => {
@@ -121,10 +135,12 @@ describe("TEM 2020 的規模與機率", () => {
 
   it("每個數字都有出處；找不到依據的維持待查", () => {
     const pending = data.faults.filter((f) => !f.max_mag).map((f) => f.name).sort();
-    expect(pending).toEqual(["利吉斷層", "口宵里斷層", "嶺頂斷層", "大尖山斷層", "奇美斷層", "左鎮斷層", "玉里斷層", "觸口斷層", "車瓜林斷層"].sort());
+    expect(pending).toEqual(["利吉斷層", "嶺頂斷層", "大尖山斷層", "奇美斷層", "左鎮斷層", "玉里斷層", "觸口斷層"].sort());
     for (const f of data.faults) {
-      if (f.max_mag) expect(f.max_mag.source).toContain("Shyu et al. 2020");
-      if (f.prob) expect(f.prob.source).toContain("TEM 2020");
+      if (f.max_mag) expect(f.max_mag.source).toContain("Gao et al. 2026");
+      if (f.ri) expect(f.ri.source).toContain("表 2");
+      if (f.prob) expect(f.prob.source).toContain("1 − exp(−50/");
+      if (f.bpt) expect(f.bpt.source).toContain("表 4");
       if (f.max_mag) expect(f.tem?.basis.length).toBeGreaterThan(0);
     }
   });
@@ -133,6 +149,9 @@ describe("TEM 2020 的規模與機率", () => {
     const html = faultSheetHtml(get("米崙斷層"), true);
     expect(html).toContain("學術模型的估計");
     expect(html).toContain("長期地質機率（數十年尺度），不是短期地震預報");
+    expect(html).toContain("假設隨機發生（不考慮上次發生多久了）");
+    expect(html).toContain("考慮上次發生時間（BPT）");
+    expect(html).toContain("海域另有 54 條孕震構造");
     expect(html).toContain("不是地震預報");
     expect(html).not.toMatch(/安全/);
   });
