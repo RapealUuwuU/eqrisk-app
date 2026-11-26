@@ -14,16 +14,18 @@ import { esc, twFull } from "../format";
 const TOP = 5;
 const SHOWCASE = "https://eq-showcase.i-can-predict-quakes.workers.dev/";
 
-/** 前兆檢定的狀態（來源：破專題 docs/reports/precursor_registry.md，2026-11-24） */
+/** 前兆檢定的狀態（來源：破專題 docs/reports/precursor_registry.md 2026-11-26；同緯度、潮汐、颱風：觸發審計 2026-11-23「同緯度法則驗證」） */
 export const PRECURSORS: { name: string; status: string; note: string }[] = [
   { name: "地磁", status: "已檢定：沒有證據", note: "2,418 個地震，p = 0.517" },
-  { name: "地磁（遠端參考站相減）", status: "事先登錄，檢定中", note: "扣掉全球共同擾動後再檢定" },
+  { name: "地磁（扣掉遠端參考站）", status: "已檢定：沒有證據", note: "扣掉全球共同擾動後，p = 0.090，方向和登錄相反" },
   { name: "b 值異常", status: "已檢定：沒有證據", note: "方向和登錄相反" },
   { name: "地震活動靜默", status: "已檢定：沒有證據", note: "p = 0.149" },
   { name: "GNSS 慢滑移", status: "已檢定：沒有證據", note: "花蓮–宜蘭，p = 0.662" },
   { name: "電離層 EIA", status: "已檢定：沒有證據", note: "資料下載前就登錄" },
   { name: "國外大地震觸發", status: "已檢定：沒有證據", note: "1000 公里外 M7 以上" },
   { name: "地電、地下水", status: "資料收集中", note: "2026-11 起每小時收集，還不夠檢定" },
+  { name: "同緯度連動（沖繩→雲南）", status: "已檢定：沒有證據", note: "合併餘震、扣掉事後挑地點後 p = 0.53；北美重考 8 次對期望 13 次" },
+  { name: "潮汐、颱風", status: "已檢定：沒有證據", note: "潮汐 p = 0.63；颱風過後 3 天 p = 0.13" },
 ];
 
 /** 首頁（非回放、手機上算的 Feed）才有；快取、回放、假資料都沒有計算輸入 */
