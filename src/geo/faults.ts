@@ -107,7 +107,7 @@ export function faultSheetHtml(f: Fault, observed: boolean): string {
     ${row("範圍", f.extent ? esc(f.extent) : "—")}
     ${row("地質特性", geo ? `${esc(geo.head)}${geo.rest ? `<details><summary>全文</summary>${esc(geo.rest)}</details>` : ""}` : "—")}
     ${row("最大規模", `${sourced(f.max_mag)}${f.max_mag ? `<br><small>整條構造一次破裂時的規模（依破裂面積推估）</small>${via}` : ""}`)}
-    ${row("發生機率", `${sourced(f.prob)}${f.prob ? `<br><small>未來 50 年發生這種地震的機率${f.tem?.via ? "（以整條構造計算）" : ""}</small>` : ""}`)}
+    ${row("發生機率", `${sourced(f.prob)}${f.prob ? `<br><small>未來 50 年發生這種地震的機率${f.tem?.via ? "（以整條構造計算）" : ""}</small><br><small class="fp-longterm">長期地質機率（數十年尺度），不是短期地震預報</small>` : ""}`)}
     ${row("資料年度", yearText)}
   </table>
   ${/\?/.test(`${f.extent}${f.geology}`) ? `<p class="fp-note">文字裡的「?」是原始資料就有的缺字。</p>` : ""}

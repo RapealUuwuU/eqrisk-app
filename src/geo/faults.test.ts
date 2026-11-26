@@ -132,6 +132,7 @@ describe("TEM 2020 的規模與機率", () => {
   it("說明裡註明是學術模型的估計，不是預報", () => {
     const html = faultSheetHtml(get("米崙斷層"), true);
     expect(html).toContain("學術模型的估計");
+    expect(html).toContain("長期地質機率（數十年尺度），不是短期地震預報");
     expect(html).toContain("不是地震預報");
     expect(html).not.toMatch(/安全/);
   });
