@@ -168,7 +168,16 @@ describe("TEM PSHA2025 的規模、再現週期與機率", () => {
 
 describe("原始資料的缺字", () => {
   it("文字有「?」時註明是原始資料的缺字", () => {
-    expect(faultSheetHtml(data.faults.find((f) => f.name === "車瓜林斷層")!, true)).toContain("原始資料就有的缺字");
+    expect(faultSheetHtml(data.faults.find((f) => f.name === "奇美斷層")!, true)).toContain("原始資料就有的缺字");
+  });
+
+  it("車瓜林、口宵里的缺字已依地調所彙刊 34 附錄補回", () => {
+    const g = (n: string) => data.faults.find((f) => f.name === n)!;
+    expect(g("車瓜林斷層").geology).toContain("大廍亭山");
+    expect(g("車瓜林斷層").geology).toContain("可追跡約 2 公里");
+    expect(g("口宵里斷層").geology).toContain("厚度 2-4 公尺");
+    for (const n of ["車瓜林斷層", "口宵里斷層"]) expect(`${g(n).extent}${g(n).geology}`).not.toContain("?");
+    expect(faultSheetHtml(g("車瓜林斷層"), true)).not.toContain("缺字");
     expect(faultSheetHtml(data.faults.find((f) => f.name === "車籠埔斷層")!, true)).not.toContain("缺字");
   });
 });

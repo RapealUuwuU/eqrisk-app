@@ -29,6 +29,28 @@ const MAX_BYTES = 110 * 1024;
 const ALIAS = { 三義斷層之分支斷層: "三義斷層" };
 
 /**
+ * 原始 CSV 的缺字修正。CSV 檔裡這幾處本來就是「?」（0x3F，匯出時遺失，不是我們解碼的問題），
+ * 依地調所彙刊第 34 號附錄原文補回（docs/FAULTS.md §11）。原始檔不改，只在這裡替換。
+ */
+const TEXT_FIX = {
+  車瓜林斷層: [
+    ["大?亭山", "大廍亭山", "地調所彙刊 34 附錄三〈車瓜林斷層〉"],
+    ["可追跡約 ? 公里", "可追跡約 2 公里", "地調所彙刊 34 附錄三〈車瓜林斷層〉"],
+  ],
+  口宵里斷層: [["厚度 ??? 公尺", "厚度 2-4 公尺", "地調所彙刊 34 附錄二〈口宵里斷層〉"]],
+};
+/** 套用修正；要修的字串找不到就停下來（避免原始檔變了卻默默沒修） */
+function fixText(title, text) {
+  for (const [from, to] of TEXT_FIX[title] ?? []) {
+    if (!text.includes(from)) continue;
+    text = text.split(from).join(to);
+    fixedCount++;
+  }
+  return text;
+}
+let fixedCount = 0;
+
+/**
  * 地調所斷層 → TEM 2020 孕震構造（docs/FAULTS.md §8）。
  *   no：TEM 構造編號（Shyu et al. 2020 表 1）。
  *   via：TEM 把這條併進較大的構造計算時，畫面加註「TEM 以○○計算」。
@@ -175,8 +197,8 @@ for (const name of names) {
     old_cls: r ? r[C.cls] : null,
     region: r ? r[C.region] : null,
     counties: r ? r[C.counties] : null,
-    extent: r ? r[C.extent].trim() : null,
-    geology: r ? r[C.geology].trim() : null,
+    extent: r ? fixText(r[C.name], r[C.extent].trim()) : null,
+    geology: r ? fixText(r[C.name], r[C.geology].trim()) : null,
     year: r ? Number(r[C.year]) : null,
     updated: /^\d{8}$/.test(d) ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : null,
     tem: extra.tem ?? null,
@@ -188,6 +210,8 @@ for (const name of names) {
 }
 for (const k of Object.keys(TEM_MAP)) if (!index.has(k)) throw new Error(`TEM_MAP 的「${k}」不在線圖名稱裡`);
 const noTem = faults.filter((f) => !f.max_mag).map((f) => f.name);
+const expectFix = Object.values(TEXT_FIX).flat().length;
+if (fixedCount !== expectFix) throw new Error(`缺字修正只套用了 ${fixedCount}／${expectFix} 處，請檢查原始 CSV`);
 const csvOnly = body.filter((r) => !usedCsv.has(norm(r[C.name]))).map((r) => r[C.name]);
 
 // ---------- 線：量化、簡化、差分 ----------
