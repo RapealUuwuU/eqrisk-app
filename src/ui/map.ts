@@ -56,8 +56,9 @@ let lastState: State | null = null;
 // 所以每次開 APP 都是預設關。顏色用酒紅色：不是綠色、和「和平常比」的黃橘紅與機率的藍紫都分得開，
 // 也和「你的範圍」的深色虛線不同。
 const FAULT_COLOR = "#a3195b";
-const FAULT_WEIGHT = { 1: 3.5, 2: 2 } as const;
-const FAULT_DASH = { 1: "8 6", 2: "5 5" } as const;
+// 2026-11-26 使用者決定：地調所已取消第一類／第二類，線一律同樣粗（推測或隱伏段仍用虛線）
+const FAULT_WEIGHT = { 1: 3, 2: 3 } as const;
+const FAULT_DASH = { 1: "8 6", 2: "8 6" } as const;
 // 右下角的來源標示要短（手機上太長會折行蓋到左下角的開關）；授權條款全名寫在圖例與點開的說明裡
 const FAULT_ATTR = '斷層：<a href="https://data.gov.tw/dataset/5976" target="_blank" rel="noopener">地調所</a>';
 let faultsOn = false;
@@ -250,9 +251,9 @@ const lineSwatch = (cls: 1 | 2, dashed: boolean) =>
 function faultLegend() {
   return (
     `<span class="lg-faults"><b>活動斷層</b>` +
-    `<span>${lineSwatch(1, false)}第一類（粗線）</span><span>${lineSwatch(2, false)}第二類（細線）</span>` +
+    `<span>${lineSwatch(1, false)}實線＝地表觀察得到</span>` +
     `<span>${lineSwatch(1, true)}虛線＝推測或隱伏</span>` +
-    `<small class="lg-note">點線看說明。沒畫線的地方也可能發生地震；斷層線不是地震預報。` +
+    `<small class="lg-note">點線看說明。地調所 2025 年 10 月起不再分第一類／第二類，所有斷層用同樣的線。只畫陸域斷層，海域構造不在這個圖層。沒畫線的地方也可能發生地震；斷層線不是地震預報。` +
     `資料：經濟部地質調查及礦業管理中心「臺灣活動斷層分布圖」（線）、財團法人住宅地震保險基金「台灣地區活動斷層表」（文字），皆為政府資料開放授權條款－第1版。</small></span>`
   );
 }

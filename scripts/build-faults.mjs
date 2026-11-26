@@ -10,7 +10,8 @@
 //   1. 座標四捨五入到 0.0001°（約 11 m），再用 Douglas–Peucker 去掉偏離不到 0.0001° 的點。
 //   2. 每段線存成「起點＋逐點差分」的整數（單位 0.0001°），檔案小很多，解碼見 src/geo/faults.ts。
 //   3. 依名稱把 CSV 的說明併到每個斷層；對不上的名稱印出來（docs/FAULTS.md §4.2）。
-//   4. 「最大規模」「發生機率」不在這兩個來源裡：只填 EXTRA 裡有出處的值，其餘一律 null（畫面顯示「待查」）。
+//   4. 「最大規模」「發生機率」取自 TEM 2020（data/faults/tem2020.json，數字與出處見該檔 _sources）：
+//      只有在 TEM 的論文或網站能找到對應依據的斷層才填（TEM_MAP，依據寫在每一筆的 basis），其餘一律 null（畫面顯示「待查」）。
 //
 // 用法：node scripts/build-faults.mjs
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -27,11 +28,65 @@ const MAX_BYTES = 110 * 1024;
 const ALIAS = { 三義斷層之分支斷層: "三義斷層" };
 
 /**
- * 有出處的「最大規模」「發生機率」。使用者查證後再填，格式：
- *   "車籠埔斷層": { max_mag: { value: "…", source: "…" }, prob: { value: "…", source: "…" } }
- * 沒有出處就不要填。
+ * 地調所斷層 → TEM 2020 孕震構造（docs/FAULTS.md §8）。
+ *   no：TEM 構造編號（Shyu et al. 2020 表 1）。
+ *   via：TEM 把這條併進較大的構造計算時，畫面加註「TEM 以○○計算」。
+ *   basis：對應的依據（同名，或 TEM 網站該構造說明頁的原文重點）。
+ * 找不到依據的不要列（例如嶺頂、奇美、玉里、利吉、觸口、大尖山、左鎮、口宵里、車瓜林），畫面維持「待查」。
  */
-const EXTRA = {};
+const TEM_PAGE = "https://tem.tw/TEM2020/TEM_fault_model.html";
+const same = "同名構造（Shyu et al. 2020 表 1）";
+const TEM_MAP = {
+  山腳斷層: { no: 1, basis: same },
+  湖口斷層: { no: 4, basis: same },
+  新竹斷層: { no: 6, basis: same },
+  新城斷層: { no: 7, basis: same },
+  獅潭斷層: { no: 13, basis: same },
+  三義斷層: { no: 14, basis: same },
+  三義斷層之分支斷層: { no: 14, via: true, basis: "地調所列為三義斷層的分支；TEM 只有一條三義斷層" },
+  屯子腳斷層: { no: 15, basis: same },
+  彰化斷層: { no: 16, basis: "TEM 彰化斷層說明頁：「本研究之彰化斷層涵蓋地調所的大甲斷層與彰化斷層，另加上往南延伸之竹山段」" },
+  大甲斷層: { no: 16, via: true, basis: "TEM 彰化斷層說明頁：「本研究之彰化斷層涵蓋地調所的大甲斷層與彰化斷層」；莊怡蓉、徐澔德 2025（中興工程 166 期）p.5 亦說明大甲、清水、彰化斷層併為一條" },
+  鐵砧山斷層: { no: 16, via: true, inferred: true, basis: "TEM 彰化斷層說明頁把「鐵砧山西側為斷層崖」當作彰化斷層的調查點；TEM 沒有明文寫併入地調所的鐵砧山斷層（推測對應）" },
+  車籠埔斷層: { no: 17, basis: same },
+  "大茅埔- 雙冬斷層": { no: 18, basis: same },
+  九芎坑斷層: { no: 19, basis: same },
+  梅山斷層: { no: 20, basis: same },
+  木屐寮斷層: { no: 22, via: true, basis: "TEM 合為「木屐寮─六甲斷層」一條" },
+  六甲斷層: { no: 22, via: true, basis: "TEM 合為「木屐寮─六甲斷層」一條" },
+  新化斷層: { no: 24, basis: same },
+  後甲里斷層: { no: 25, basis: same },
+  旗山斷層: { no: 26, basis: same },
+  小崗山斷層: { no: 27, basis: same },
+  潮州斷層: { no: 29, basis: same },
+  恆春斷層: { no: 30, basis: same },
+  米崙斷層: { no: 32, basis: same },
+  瑞穗斷層: { no: 33, via: true, basis: "TEM 縱谷斷層說明頁用瑞穗斷層的槽溝古地震資料估算縱谷斷層的速率" },
+  池上斷層: { no: 33, via: true, basis: "TEM 縱谷斷層說明頁用池上斷層（鱉溪富池橋露頭）的資料估算縱谷斷層的速率" },
+  鹿野斷層: { no: 35, basis: same },
+  初鄉斷層: { no: 39, basis: "TEM 初鄉構造（機率圖標為「初鄉斷層」）" },
+};
+
+const tem = JSON.parse(readFileSync(join(SRC, "tem2020.json"), "utf8"));
+const temByNo = new Map(tem.structures.map((s) => [s.no, s]));
+const MW_SRC = "Shyu et al. 2020，TAO 31(4):469，表 1";
+const P_SRC = "TEM 2020 網站「未來 50 年台灣孕震構造之發震機率圖」";
+/** 這條斷層的 TEM 數字（沒有依據就是 {}） */
+function temExtra(name) {
+  const m = TEM_MAP[name];
+  if (!m) return {};
+  const s = temByNo.get(m.no);
+  if (!s) throw new Error(`TEM_MAP 指到不存在的構造 ${m.no}`);
+  const mw = s.mw_min === s.mw_max ? s.mw_min.toFixed(2) : `${s.mw_min.toFixed(2)}–${s.mw_max.toFixed(2)}`;
+  const temName = s.zh.replace("-", "─");
+  const via = m.via ? `TEM 以「${temName}」整條計算${m.inferred ? "（對應為推測）" : ""}` : null;
+  const figNote = s.mw_fig && !s.mw_fig.includes("-") && Math.abs(Number(s.mw_fig) - (s.mw_min + s.mw_max) / 2) > 0.15 ? `機率圖上標 Mw ${s.mw_fig}` : s.mw_fig?.includes("-") ? `機率圖上標 Mw ${s.mw_fig}` : null;
+  return {
+    tem: { no: s.no, name: temName, via, basis: m.basis },
+    max_mag: { value: `Mw ${mw}`, source: `${MW_SRC}；構造 ${s.no}「${temName}」${figNote ? `；${figNote}` : ""}` },
+    prob: s.p50 ? { value: `50 年內 ${s.p50}`, source: `${P_SRC}；構造 ${s.no}「${temName}」` } : null,
+  };
+}
 
 // ---------- 讀檔 ----------
 const geo = JSON.parse(readFileSync(join(SRC, "taiwan_faults.geojson"), "utf8"));
@@ -94,7 +149,7 @@ for (const name of names) {
     if (!r[C.cls].startsWith(type)) classDiff.push(`${name}：線圖 ${type}、2010 表 ${r[C.cls]}`);
   }
   const d = r?.[C.updated] ?? "";
-  const extra = EXTRA[name] ?? {};
+  const extra = temExtra(name);
   index.set(name, faults.length);
   faults.push({
     name,
@@ -107,10 +162,13 @@ for (const name of names) {
     geology: r ? r[C.geology].trim() : null,
     year: r ? Number(r[C.year]) : null,
     updated: /^\d{8}$/.test(d) ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : null,
+    tem: extra.tem ?? null,
     max_mag: extra.max_mag ?? null,
     prob: extra.prob ?? null,
   });
 }
+for (const k of Object.keys(TEM_MAP)) if (!index.has(k)) throw new Error(`TEM_MAP 的「${k}」不在線圖名稱裡`);
+const noTem = faults.filter((f) => !f.max_mag).map((f) => f.name);
 const csvOnly = body.filter((r) => !usedCsv.has(norm(r[C.name]))).map((r) => r[C.name]);
 
 // ---------- 線：量化、簡化、差分 ----------
@@ -161,9 +219,10 @@ for (const k of obsKinds) if (k !== "觀察" && k !== "推測或隱伏") throw n
 const out = {
   v: 1,
   meta: {
-    lines_source: "活動斷層線：geojson（出處待查；分類與經濟部地質調查及礦業管理中心活動斷層分布圖相符，推測）",
+    lines_source: "經濟部地質調查及礦業管理中心「臺灣活動斷層分布圖」（data.gov.tw/dataset/5976）",
     text_source: "台灣地區活動斷層表（財團法人住宅地震保險基金），金融監督管理委員會保險局，政府資料開放平臺 https://data.gov.tw/dataset/11445",
-    license: "文字表：政府資料開放授權條款－第1版（https://data.gov.tw/license）；斷層線：待查",
+    license: "線（data.gov.tw/dataset/5976）與文字表（dataset/11445）：政府資料開放授權條款－第1版（https://data.gov.tw/license）",
+    tem_source: "最大規模：Shyu et al. 2020, TAO 31(4):469, doi:10.3319/TAO.2020.06.08.01, Table 1；發生機率：TEM 2020 網站 https://tem.tw/TEM2020/TEM_fault_prob.html（數字只引用並註明出處）",
     built: new Date().toISOString().slice(0, 10),
     scale: SCALE,
   },
@@ -179,6 +238,7 @@ console.log(`斷層 ${faults.length} 條、線段 ${lines.length} 段；點數 $
 console.log(`名稱對照（${unmatched.length}）：\n  ${unmatched.join("\n  ") || "（無）"}`);
 console.log(`CSV 有、線圖沒有（${csvOnly.length}）：${csvOnly.join("、") || "（無）"}`);
 console.log(`分類不一致（${classDiff.length}，畫面以線圖為準，舊表分類另列）：\n  ${classDiff.join("\n  ") || "（無）"}`);
+console.log(`TEM 2020 對應到 ${faults.length - noTem.length} 條；仍待查（${noTem.length}）：${noTem.join("、")}`);
 if (bytes > MAX_BYTES) {
   console.error(`檔案超過 ${MAX_BYTES / 1024} KB`);
   process.exit(1);

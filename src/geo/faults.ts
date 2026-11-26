@@ -22,7 +22,11 @@ export interface Fault {
   geology: string | null;
   year: number | null;
   updated: string | null;
+  /** 對應的 TEM 2020 孕震構造（docs/FAULTS.md §8）；沒有依據就是 null */
+  tem: { no: number; name: string; via: string | null; basis: string } | null;
+  /** 整條構造一次破裂時的規模（TEM 2020） */
   max_mag: SourcedValue | null;
+  /** 未來 50 年發生這種地震的機率（TEM 2020） */
   prob: SourcedValue | null;
 }
 
@@ -91,23 +95,25 @@ export function faultSheetHtml(f: Fault, observed: boolean): string {
   const norm = (s: string) => s.replace(/[\s\-－‐–—]/g, "");
   const branch = f.text_name && norm(f.text_name) !== norm(f.name) ? `<p class="fp-note">文字表沒有這一條，以下說明借用「${esc(f.text_name)}」。</p>` : "";
   const old = f.old_cls && !f.old_cls.startsWith(cls.slice(0, 3)) ? `<br><small>${f.year ?? ""} 年文字表的分類：${esc(f.old_cls)}</small>` : "";
+  const via = f.tem?.via ? `<br><small>${esc(f.tem.via)}</small>` : "";
   const yearText = f.year ? `${f.year} 年度表${f.updated ? `（更新日期 ${esc(f.updated)}）` : ""}` : "—";
   return `<div class="sheet-head"><h2 id="fault-sheet-title">${esc(f.name)}</h2><button class="x" type="button" data-fault-close aria-label="關閉">✕</button></div>
 <div class="fault-pop">
-  <p class="fp-sub">${cls}・這一段：${observed ? "地表觀察得到" : "推測或隱伏（虛線）"}</p>
+  <p class="fp-sub">這一段：${observed ? "地表觀察得到" : "推測或隱伏（虛線）"}</p>
   ${branch}
   <table class="fp-tbl">
-    ${row("類別", `${cls}${old}`)}
+    ${row("舊分類", `${cls}${old}<br><small>地調所 2025 年 10 月起不再分第一類／第二類；分類只反映定年資料多寡，不代表危險高低。</small>`)}
     ${row("通過縣市", f.counties ? `${esc(f.counties)}<br><small>（${f.year ?? "當時"} 年的縣市名稱）</small>` : "—")}
     ${row("範圍", f.extent ? esc(f.extent) : "—")}
     ${row("地質特性", geo ? `${esc(geo.head)}${geo.rest ? `<details><summary>全文</summary>${esc(geo.rest)}</details>` : ""}` : "—")}
-    ${row("最大規模", sourced(f.max_mag))}
-    ${row("發生機率", sourced(f.prob))}
+    ${row("最大規模", `${sourced(f.max_mag)}${f.max_mag ? `<br><small>整條構造一次破裂時的規模（依破裂面積推估）</small>${via}` : ""}`)}
+    ${row("發生機率", `${sourced(f.prob)}${f.prob ? `<br><small>未來 50 年發生這種地震的機率${f.tem?.via ? "（以整條構造計算）" : ""}</small><br><small class="fp-longterm">長期地質機率（數十年尺度），不是短期地震預報</small>` : ""}`)}
     ${row("資料年度", yearText)}
   </table>
   ${/\?/.test(`${f.extent}${f.geology}`) ? `<p class="fp-note">文字裡的「?」是原始資料就有的缺字。</p>` : ""}
   <p class="fp-src">斷層線：經濟部地質調查及礦業管理中心「臺灣活動斷層分布圖」，<a href="https://data.gov.tw/dataset/5976" target="_blank" rel="noopener">政府資料開放平臺</a>，政府資料開放授權條款－第1版（另見 <a href="https://fault.gsmma.gov.tw/" target="_blank" rel="noopener">活動斷層觀測網</a>）。<br>
   文字：財團法人住宅地震保險基金「台灣地區活動斷層表」，<a href="https://data.gov.tw/dataset/11445" target="_blank" rel="noopener">政府資料開放平臺</a>，政府資料開放授權條款－第1版。</p>
+  ${f.max_mag ? `<p class="fp-src">規模與機率：臺灣地震模型 TEM 2020（Shyu et al. 2020，<a href="https://doi.org/10.3319/TAO.2020.06.08.01" target="_blank" rel="noopener">TAO 31(4):469</a>；<a href="https://tem.tw/TEM2020/TEM_fault_prob.html" target="_blank" rel="noopener">TEM 網站</a>），是學術模型的估計。</p>` : ""}
   <p class="fp-warn">斷層線只是參考：沒畫線的地方也可能發生地震，這不是地震預報。</p>
 </div>`;
 }
