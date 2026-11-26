@@ -115,6 +115,7 @@ export function renderLog(view: LogView, f: LogFilter, detail: LogDetail | null,
     </div>
   </div>
   <div id="log-list">${renderLogList(log, f, detail, replays)}</div>
+  ${log.liveCount ? `<p class="muted small">有 ${log.liveCount} 則是匯出紀錄最後一筆（${esc(twDate(log.liveSince ?? log.generated_at))}）之後的新地震，由手機用首頁同一份資料現算（標「手機現算」）：校準倍率用模型檔的固定值，沒有亂猜對照，也沒有時間曲線。</p>` : `<p class="muted small">新地震會在首頁資料更新後自動加進來（手機現算）。</p>`}
   <p class="muted small">資料：中央氣象署有感地震報告（含小區域有感）＋正式地震目錄（到 ${esc(twDate(log.catalog_end))}，之後是暫時資料）。模型 ${esc(log.model_version ?? "")}，κ = ${log.rule.kappa}。產生時間 ${esc(twDate(log.generated_at))}。</p>`;
 }
 
@@ -163,7 +164,7 @@ function logLine(log: VerifyLog, r: LogRow, d: LogDetail | null, replays?: Repla
   const t = tag(r, log.rule.hit_ratio);
   const x = (v: number | null) => (v === null ? "—" : `${fmtX(v)}×`);
   const flags = [r.train ? `<i class="lf tr">訓練期</i>` : "", r.parent !== null ? `<i class="lf af">餘震</i>` : "",
-    r.provisional ? `<i class="lf pv">暫時資料</i>` : ""].join("");
+    r.provisional ? `<i class="lf pv">暫時資料</i>` : "", r.live ? `<i class="lf lv">手機現算</i>` : ""].join("");
   const open = d !== null;
   return `<li class="ll ${t.cls}${open ? " open" : ""}">
     <button type="button" class="llbtn" data-act="log-open" data-id="${r.id}" aria-expanded="${open}">
@@ -191,7 +192,9 @@ function logDetail(log: VerifyLog, r: LogRow, d: LogDetail, replay: { id: string
     ["亂猜對照（同地點、隨機時間的倍數）", r.rc === null ? "—" : `${fmtX(r.rc)} 倍`],
   ];
   if (parent) rows.push(["主震", `${twDate(parent.t)} M${parent.ml.toFixed(1)} ${parent.place ?? ""}`]);
-  const chart = !r.hasCurve
+  const chart = r.live
+    ? `<p class="muted small">手機現算的新地震沒有時間曲線（要重新匯出才有）。</p>`
+    : !r.hasCurve
     ? `<p class="muted small">M5 以上才有時間曲線。</p>`
     : d.loading ? `<p class="muted small">正在載入時間曲線…</p>`
     : d.error ? `<p class="muted small">時間曲線載入失敗：${esc(d.error)}</p>`

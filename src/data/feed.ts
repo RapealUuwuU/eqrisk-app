@@ -7,6 +7,7 @@ import type { BacktestRow, DataStatus, Feed, RecentEvent } from "./schema";
 import { makeMockFeed } from "./mock";
 import { buildFeed, ModelError, validateEventsDoc, validateModel, type BaseModel, type Built } from "./model";
 import type { HazardInput } from "../core/etas";
+import type { EventsDoc } from "../core/events";
 import { EVENTS_URLS, MODEL_URL } from "./endpoints";
 
 const CACHE_KEY = "eqrisk.feed";
@@ -182,7 +183,11 @@ function loadModel(fetchFn: typeof fetch, url: string): Promise<BaseModel> {
  */
 export let lastHazard: { input: HazardInput; t0us: number; issued_at: string } | null = null;
 
-function remember(built: Built): void {
+/** 最近一次手機計算用的模型檔與暫時地震資料（事後對答案要用同一份算新地震） */
+export let lastSources: { model: BaseModel; doc: EventsDoc | null } | null = null;
+
+function remember(built: Built, model: BaseModel, doc: EventsDoc | null): void {
+  lastSources = { model, doc };
   lastHazard = built.input && built.t0us !== undefined ? { input: built.input, t0us: built.t0us, issued_at: built.feed.issued_at } : null;
 }
 
@@ -212,7 +217,7 @@ export async function loadFeed(
         if (!doc.updated_at) throw new FeedError("伺服器還沒有成功抓到任何地震資料");
         const built = buildFeed(model, doc, now());
         const feed = validateFeed(built.feed);
-        remember(built);
+        remember(built, model, doc);
         try {
           storage?.setItem(CACHE_KEY, JSON.stringify(feed));
         } catch {
@@ -230,7 +235,7 @@ export async function loadFeed(
   if (model) {
     try {
       const built = buildFeed(model, null, now());
-      remember(built);
+      remember(built, model, null);
       return { feed: validateFeed(built.feed), origin: "base", error, computeMs: built.computeMs, via: null };
     } catch (e) {
       errors.push(`計算：${reason(e)}`);

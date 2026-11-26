@@ -8,7 +8,11 @@ import { cachedFeed, loadFeed, staleHours } from "./data/feed";
 import { findQuakeByTime, findSnapshot, loadHistoryFeed, loadHistoryIndex } from "./data/history";
 import { historyBanner, renderHistory, type HistoryView } from "./ui/history";
 import { renderLog, renderLogList, defaultLogFilter, type LogView, type LogFilter, type LogDetail } from "./ui/log";
-import { loadVerifyLog, loadCurve } from "./data/verifylog";
+import { loadVerifyLog, loadCurve, type VerifyLog } from "./data/verifylog";
+import { liveRows } from "./core/livelog";
+import { lastSources } from "./data/feed";
+import { pointWeights } from "./core/hazard";
+import { epicenterText } from "./geo/towns";
 import { fetchQuakes, type Quake } from "./data/exptech";
 import type { State, Cond, Place } from "./state";
 import { COUNTIES, DEFAULT_COND, RADIUS_MIN, RADIUS_MAX, loadSaved, save, nearestCounty, placeShort, sliderCond, type CondSlider } from "./state";
@@ -815,11 +819,35 @@ async function openLog() {
   logView = { status: "loading" };
   if (historyView.status === "idle") void openHistoryIndex();
   try {
-    logView = { status: "ok", log: await loadVerifyLog() };
+    logView = { status: "ok", log: withLive(await loadVerifyLog()) };
   } catch (e) {
     logView = { status: "error", error: e instanceof Error && e.name !== "TypeError" ? e.message : "無法連線" };
   }
   if (route().mode === "log") render();
+}
+
+/**
+ * 匯出之後的新地震：用首頁同一份模型與暫時資料在手機上現算（src/core/livelog.ts），加到紀錄最前面。
+ * 首頁資料還沒算好（例如第一次打開就直接進 #/log）時先不加，之後首頁更新完再重開這頁就會有。
+ */
+function withLive(log: VerifyLog): VerifyLog {
+  const src = lastSources;
+  if (!src) return log;
+  try {
+    const feed = s.feed;
+    const rows = liveRows({
+      model: src.model, doc: src.doc, kappa: feed.params.kappa,
+      weightsAt: (lat, lon) => pointWeights(feed, lat, lon, log.rule.radius_km),
+      placeOf: (lat, lon) => { const idx = loadedTowns(); return idx ? epicenterText(idx, lat, lon) : null; },
+    }, log.rows);
+    if (!rows.length) return log;
+    const liveSince = log.rows.reduce((mx, r) => (r.t > mx ? r.t : mx), "");
+    const all = [...rows, ...log.rows].sort((a, b) => Date.parse(b.t) - Date.parse(a.t));
+    return { ...log, rows: all, byId: new Map(all.map((r) => [r.id, r])), liveCount: rows.length, liveSince };
+  } catch (e) {
+    console.warn("事後對答案：新地震現算失敗", e);
+    return log;
+  }
 }
 
 /** 篩選改變時只重畫清單（搜尋框不會失去焦點） */

@@ -624,3 +624,4 @@ table.tbl { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch;
 .fault-pop .fp-src { margin: 10px 0 0; font-size: 0.75rem; color: var(--muted); }
 .fault-pop .fp-src a { color: var(--accent); }
 .fault-pop .fp-warn { margin: 8px 0 0; font-size: 0.8125rem; }
+.llbtn .lf.lv { border-color: #3a5a7c; color: #9cc6ef; }

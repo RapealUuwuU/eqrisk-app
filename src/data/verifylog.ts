@@ -34,6 +34,8 @@ export interface LogRow {
   bg1h: number | null;
   /** 對照組：同一地點、隨機時間的倍數 */
   rc: number | null;
+  /** 匯出之後的新地震，由手機現算（src/core/livelog.ts） */
+  live?: boolean;
 }
 
 export interface LogRule {
@@ -53,6 +55,10 @@ export interface VerifyLog {
   curveOffsetsH: number[];
   rows: LogRow[];
   byId: Map<number, LogRow>;
+  /** 手機現算加進來的新地震筆數（src/core/livelog.ts） */
+  liveCount?: number;
+  /** 匯出紀錄的最後一筆地震時間（手機現算從這之後開始） */
+  liveSince?: string;
 }
 
 /** 曲線上的一點：[相對發震時間（小時）, 倍數, 機率] */
