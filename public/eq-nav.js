@@ -3,19 +3,20 @@
  * 規格：eq-showcase/docs/DESIGN.md「共用導覽列」。改這個檔要同步複製到 APP 與 i-can-predict-quakes。
  *
  * 用法：在 <body> 開頭放
- *   <script src="/eq-nav.js" data-current="home|verify|predict|app"></script>
+ *   <script src="/eq-nav.js" data-current="home|verify|predict|app|guide"></script>
  *
  * 連結在執行時決定：在 localhost 的 4173／4174／4175 埠（離線包）用各平台的埠，其他情況（含 APK 的 https://localhost）用線上網址，
  * 所以同一份檔案線上、離線都能用，不需要建置變數。沒有相依套件，不送出任何資料。
  */
 (function () {
   'use strict';
-  var VERSION = '2';
+  var VERSION = '3';
   var ITEMS = [
     { id: 'home', label: '真的假的？', online: 'https://eq-showcase.i-can-predict-quakes.workers.dev/', port: 4175, path: '/' },
     { id: 'verify', label: '彙整驗證', online: 'https://eq-showcase.i-can-predict-quakes.workers.dev/verify/', port: 4175, path: '/verify/' },
     { id: 'predict', label: '我也會地震預測', online: 'https://i-can-predict-quakes.i-can-predict-quakes.workers.dev/', port: 4174, path: '/' },
     { id: 'app', label: '風險 APP', online: 'https://eqrisk-app.pages.dev/', port: 4173, path: '/' },
+    { id: 'guide', label: '使用說明', online: 'https://eq-showcase.i-can-predict-quakes.workers.dev/guide/', port: 4175, path: '/guide/' },
   ];
   var CSS =
     '.eqnav{all:initial;display:block;background:#1D2B3A;color:#fff;' +
