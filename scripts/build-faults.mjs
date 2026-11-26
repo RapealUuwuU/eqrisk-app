@@ -10,7 +10,8 @@
 //   1. 座標四捨五入到 0.0001°（約 11 m），再用 Douglas–Peucker 去掉偏離不到 0.0001° 的點。
 //   2. 每段線存成「起點＋逐點差分」的整數（單位 0.0001°），檔案小很多，解碼見 src/geo/faults.ts。
 //   3. 依名稱把 CSV 的說明併到每個斷層；對不上的名稱印出來（docs/FAULTS.md §4.2）。
-//   4. 「最大規模」「發生機率」取自 TEM 2020（data/faults/tem2020.json，數字與出處見該檔 _sources）：
+//   4. 「最大規模」「平均幾年一次」「發生機率」取自 TEM PSHA2025（data/faults/psha2025.json，出處見該檔 _sources；
+//      2026-11-26 起取代 TEM 2020，tem2020.json 只留來比對舊值）：
 //      只有在 TEM 的論文或網站能找到對應依據的斷層才填（TEM_MAP，依據寫在每一筆的 basis），其餘一律 null（畫面顯示「待查」）。
 //
 // 用法：node scripts/build-faults.mjs
@@ -65,26 +66,42 @@ const TEM_MAP = {
   池上斷層: { no: 33, via: true, basis: "TEM 縱谷斷層說明頁用池上斷層（鱉溪富池橋露頭）的資料估算縱谷斷層的速率" },
   鹿野斷層: { no: 35, basis: same },
   初鄉斷層: { no: 39, basis: "TEM 初鄉構造（機率圖標為「初鄉斷層」）" },
+  口宵里斷層: { no: 47, basis: "TEM PSHA2025 表 2 新增 Kouhsiaoli fault（ID 47）" },
+  車瓜林斷層: { no: 48, basis: "TEM PSHA2025 表 2 新增 Chekualin fault（ID 48-1）" },
 };
 
 const tem = JSON.parse(readFileSync(join(SRC, "tem2020.json"), "utf8"));
 const temByNo = new Map(tem.structures.map((s) => [s.no, s]));
-const MW_SRC = "Shyu et al. 2020，TAO 31(4):469，表 1";
-const P_SRC = "TEM 2020 網站「未來 50 年台灣孕震構造之發震機率圖」";
-/** 這條斷層的 TEM 數字（沒有依據就是 {}） */
+const psha = JSON.parse(readFileSync(join(SRC, "psha2025.json"), "utf8"));
+const pshaByNo = new Map(psha.structures.map((s) => [s.no, s]));
+/** PSHA2025 新增或改名的構造（其餘沿用 TEM 2020 的中文名） */
+const ZH = { 23: "北中洲構造", 46: "南中洲構造", 47: "口宵里斷層", 48: "車瓜林斷層" };
+const T2 = "Gao et al. 2026（TEM PSHA2025），Engineering Geology 371:108903，表 2";
+const T4 = "Gao et al. 2026（TEM PSHA2025）表 4";
+/** 小機率要看得出大小：<0.01% 一律寫「低於 0.01%」 */
+const pct = (p) => (p < 1e-4 ? "低於 0.01%" : p < 0.01 ? `${(p * 100).toFixed(2)}%` : p < 0.1 ? `${(p * 100).toFixed(1)}%` : `${Math.round(p * 100)}%`);
+/** 這條斷層的 TEM PSHA2025 數字（沒有依據就是 {}） */
 function temExtra(name) {
   const m = TEM_MAP[name];
   if (!m) return {};
-  const s = temByNo.get(m.no);
-  if (!s) throw new Error(`TEM_MAP 指到不存在的構造 ${m.no}`);
-  const mw = s.mw_min === s.mw_max ? s.mw_min.toFixed(2) : `${s.mw_min.toFixed(2)}–${s.mw_max.toFixed(2)}`;
-  const temName = s.zh.replace("-", "─");
-  const via = m.via ? `TEM 以「${temName}」整條計算${m.inferred ? "（對應為推測）" : ""}` : null;
-  const figNote = s.mw_fig && !s.mw_fig.includes("-") && Math.abs(Number(s.mw_fig) - (s.mw_min + s.mw_max) / 2) > 0.15 ? `機率圖上標 Mw ${s.mw_fig}` : s.mw_fig?.includes("-") ? `機率圖上標 Mw ${s.mw_fig}` : null;
+  const s = pshaByNo.get(m.no);
+  if (!s) throw new Error(`TEM_MAP 指到 PSHA2025 沒有的構造 ${m.no}`);
+  const zh = (ZH[s.no] ?? temByNo.get(s.no)?.zh ?? s.en).replace("-", "─");
+  const where = `構造 ${s.row}「${zh}」`;
+  const via = m.via ? `TEM 以「${zh}」整條計算${m.inferred ? "（對應為推測）" : ""}` : null;
+  // 以平均再現週期換算 50 年機率（Poisson）：P = 1 − exp(−50/RI)
+  const p50 = 1 - Math.exp(-50 / s.ri_yr);
+  const old = temByNo.get(s.no)?.p50;
+  const b = s.bpt;
   return {
-    tem: { no: s.no, name: temName, via, basis: m.basis },
-    max_mag: { value: `Mw ${mw}`, source: `${MW_SRC}；構造 ${s.no}「${temName}」${figNote ? `；${figNote}` : ""}` },
-    prob: s.p50 ? { value: `50 年內 ${s.p50}`, source: `${P_SRC}；構造 ${s.no}「${temName}」` } : null,
+    tem: { no: s.no, name: zh, via, basis: m.basis },
+    max_mag: { value: `Mw ${s.mw_wc.toFixed(2)} ± ${s.mw_wc_pm.toFixed(2)}`, source: `${T2}；${where}；Wells & Coppersmith 公式（另一公式 Y&M 為 ${s.mw_ym.toFixed(2)}）` },
+    ri: { value: `平均約 ${s.ri_yr.toLocaleString("en-US")} 年一次`, source: `${T2}；${where}；由 Mw(Y&M) 與平均地質滑移速率 ${s.slip_mm_yr} mm/yr 算出` },
+    prob: {
+      value: `50 年內${p50 < 1e-4 ? "" : "約 "}${pct(p50)}`,
+      source: `由${T2}的平均再現週期 ${s.ri_yr} 年換算：1 − exp(−50/${s.ri_yr})${old ? `；舊版 TEM 2020 機率圖為 ${old}（該圖考慮上次發生時間，定義不同）` : ""}`,
+    },
+    bpt: b ? { value: `50 年內${b.p50_bpt < 1e-4 ? "" : "約 "}${pct(b.p50_bpt)}（距上次 ${b.time_elapsed_yr} 年）`, source: `${T4}；${where}；同表的隨機假設（Poisson）為 ${pct(b.p50_poisson)}` } : null,
   };
 }
 
@@ -164,7 +181,9 @@ for (const name of names) {
     updated: /^\d{8}$/.test(d) ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : null,
     tem: extra.tem ?? null,
     max_mag: extra.max_mag ?? null,
+    ri: extra.ri ?? null,
     prob: extra.prob ?? null,
+    bpt: extra.bpt ?? null,
   });
 }
 for (const k of Object.keys(TEM_MAP)) if (!index.has(k)) throw new Error(`TEM_MAP 的「${k}」不在線圖名稱裡`);
@@ -222,7 +241,7 @@ const out = {
     lines_source: "經濟部地質調查及礦業管理中心「臺灣活動斷層分布圖」（data.gov.tw/dataset/5976）",
     text_source: "台灣地區活動斷層表（財團法人住宅地震保險基金），金融監督管理委員會保險局，政府資料開放平臺 https://data.gov.tw/dataset/11445",
     license: "線（data.gov.tw/dataset/5976）與文字表（dataset/11445）：政府資料開放授權條款－第1版（https://data.gov.tw/license）",
-    tem_source: "最大規模：Shyu et al. 2020, TAO 31(4):469, doi:10.3319/TAO.2020.06.08.01, Table 1；發生機率：TEM 2020 網站 https://tem.tw/TEM2020/TEM_fault_prob.html（數字只引用並註明出處）",
+    tem_source: "最大規模、再現週期、BPT：Gao et al. 2026, Engineering Geology 371:108903, doi:10.1016/j.enggeo.2026.108903, 表 2、表 4；50 年機率由表 2 再現週期換算（數字只引用並註明出處）",
     built: new Date().toISOString().slice(0, 10),
     scale: SCALE,
   },
@@ -238,7 +257,7 @@ console.log(`斷層 ${faults.length} 條、線段 ${lines.length} 段；點數 $
 console.log(`名稱對照（${unmatched.length}）：\n  ${unmatched.join("\n  ") || "（無）"}`);
 console.log(`CSV 有、線圖沒有（${csvOnly.length}）：${csvOnly.join("、") || "（無）"}`);
 console.log(`分類不一致（${classDiff.length}，畫面以線圖為準，舊表分類另列）：\n  ${classDiff.join("\n  ") || "（無）"}`);
-console.log(`TEM 2020 對應到 ${faults.length - noTem.length} 條；仍待查（${noTem.length}）：${noTem.join("、")}`);
+console.log(`TEM PSHA2025 對應到 ${faults.length - noTem.length} 條；仍待查（${noTem.length}）：${noTem.join("、")}`);
 if (bytes > MAX_BYTES) {
   console.error(`檔案超過 ${MAX_BYTES / 1024} KB`);
   process.exit(1);
