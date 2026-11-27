@@ -26,7 +26,7 @@ export const PRECURSORS: { name: string; status: string; note: string }[] = [
   { name: "地電、地下水", status: "資料收集中", note: "2026-11 起每小時收集，還不夠檢定" },
   { name: "同緯度連動（沖繩→雲南）", status: "已檢定：沒有證據", note: "合併餘震、扣掉事後挑地點後 p = 0.53；北美重考 8 次對期望 13 次" },
   { name: "潮汐、颱風", status: "已檢定：沒有證據", note: "潮汐 p = 0.63；颱風過後 3 天 p = 0.13" },
-  { name: "兩點一線取中心", status: "已檢定：有關聯，但不是新前兆", note: "兩震中點下個月較常有地震（69% 對 39%，p = 0.0001），因為中點離前兩震都近；模型的「近期地震」已經算進去，也說不出時間和大小" },
+  { name: "兩點一線取中心", status: "已檢定：有關聯，待驗證", note: "兩震中點下個月較常有地震（69% 對 39%，p = 0.0001），可能只是中點離前兩震都近；模型能不能完全解釋這個差距還沒驗證，已規劃新的檢定。它也說不出時間和大小" },
   { name: "遠方同時震、三點一線", status: "已檢定：沒有證據", note: "相隔千公里一天內同時發生 8,256 對，巧合本來就約 8,694 對（p = 0.81）；三點一線 p = 0.49" },
   { name: "太陽風暴（磁暴）", status: "已檢定：沒有證據", note: "磁暴後一週全球 M6 以上主震是平常的 1.01 倍（p = 0.36）" },
 ];
@@ -68,7 +68,7 @@ export function contribCard(s: State, ratio: number): string {
       <p class="muted small">拆法：模型＝長期背景＋每個近期地震（一年內、M${f.params.m_ref} 以上）依大森定律衰減的影響，逐項相加。比例用 ${T < 1 ? `${Math.round(T * 24)} 小時` : `${T} 天`}的時間長度計算（${twFull(f.issued_at)}）。</p>
       <h4>前兆</h4>
       <ul class="plist">${PRECURSORS.map((p) => `<li><span>${esc(p.name)}</span><b>0 倍</b><em>${esc(p.status)}</em><small>${esc(p.note)}</small></li>`).join("")}</ul>
-      <p class="muted small">前兆都是先寫好檢定方法、再看資料（事先登錄），目前沒有一項能在「近期地震」之外多提供資訊，所以模型裡不放；新的檢定通過了才會加進來。<a href="${SHOWCASE}#s2" target="_blank" rel="noopener">看前兆成績單 →</a></p>
+      <p class="muted small">前兆都是先寫好檢定方法、再看資料（事先登錄），目前沒有一項證實能在「近期地震」之外多提供資訊，所以模型裡不放；新的檢定通過了才會加進來。<a href="${SHOWCASE}#s2" target="_blank" rel="noopener">看前兆成績單 →</a></p>
     </div>
   </details>`;
 }
