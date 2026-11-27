@@ -14,7 +14,7 @@ import { esc, twFull } from "../format";
 const TOP = 5;
 const SHOWCASE = "https://eq-showcase.i-can-predict-quakes.workers.dev/";
 
-/** 前兆檢定的狀態（來源：破專題 docs/reports/precursor_registry.md 2026-11-26；同緯度、潮汐、颱風：觸發審計 2026-11-23「同緯度法則驗證」；兩點一線、遠方同時震、太陽風暴：docs/reports/folk_claims 2026-11-27 ec73f96） */
+/** 前兆檢定的狀態（來源：破專題 docs/reports/precursor_registry.md 2026-11-26；同緯度、潮汐、颱風：觸發審計 2026-11-23「同緯度法則驗證」；兩點一線、遠方同時震、太陽風暴：docs/reports/folk_claims 2026-11-27 ec73f96；兩點一線重考 F1C.md de0c88d） */
 export const PRECURSORS: { name: string; status: string; note: string }[] = [
   { name: "地磁", status: "已檢定：沒有證據", note: "2,418 個地震，p = 0.517" },
   { name: "地磁（扣掉遠端參考站）", status: "已檢定：沒有證據", note: "扣掉全球共同擾動後，p = 0.090，方向和登錄相反" },
@@ -26,7 +26,7 @@ export const PRECURSORS: { name: string; status: string; note: string }[] = [
   { name: "地電、地下水", status: "資料收集中", note: "2026-11 起每小時收集，還不夠檢定" },
   { name: "同緯度連動（沖繩→雲南）", status: "已檢定：沒有證據", note: "合併餘震、扣掉事後挑地點後 p = 0.53；北美重考 8 次對期望 13 次" },
   { name: "潮汐、颱風", status: "已檢定：沒有證據", note: "潮汐 p = 0.63；颱風過後 3 天 p = 0.13" },
-  { name: "兩點一線取中心", status: "已檢定：有關聯，待驗證", note: "兩震中點下個月較常有地震（69% 對 39%，p = 0.0001），可能只是中點離前兩震都近；模型能不能完全解釋這個差距還沒驗證，已規劃新的檢定。它也說不出時間和大小" },
+  { name: "兩點一線取中心", status: "已檢定：有關聯，但重考沒有證據", note: "兩震中點下個月較常有地震（69% 對 39%），但拿沒看過的加州資料重考，中點沒有比「離最近的地震近」預期的更常中（p = 0.50）；台灣、日本的參考模型不夠準，判斷不了" },
   { name: "遠方同時震、三點一線", status: "已檢定：沒有證據", note: "相隔千公里一天內同時發生 8,256 對，巧合本來就約 8,694 對（p = 0.81）；三點一線 p = 0.49" },
   { name: "太陽風暴（磁暴）", status: "已檢定：沒有證據", note: "磁暴後一週全球 M6 以上主震是平常的 1.01 倍（p = 0.36）" },
 ];
