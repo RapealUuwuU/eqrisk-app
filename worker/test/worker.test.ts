@@ -26,7 +26,7 @@ class MemKV implements KV {
   }
 }
 
-const CATALOG_END = "2026-09-29T09:00:10.890Z";
+const CATALOG_END = "2026-09-30T23:52:27.130Z";
 const env = (over: Partial<Env> = {}): Env & { EVENTS: MemKV } =>
   ({ EVENTS: new MemKV(), CATALOG_END, CWA_API_KEY: "test-key", ...over }) as Env & { EVENTS: MemKV };
 
@@ -75,7 +75,7 @@ describe("解析和破專題 live_update 相同（etas_parity.json 的 parse 案
   it("USGS 查詢網址和 Python 相同的參數（網格範圍、M≥3.5、CSV）", () => {
     const u = new URL(usgsUrl(Date.parse(CATALOG_END), Date.parse("2026-11-22T08:00:00Z")));
     expect(Object.fromEntries(u.searchParams)).toEqual({
-      starttime: "2026-09-29T09:00:10", endtime: "2026-11-22T08:00:00", minlatitude: "21", maxlatitude: "26",
+      starttime: "2026-09-30T23:52:27", endtime: "2026-11-22T08:00:00", minlatitude: "21", maxlatitude: "26",
       minlongitude: "119", maxlongitude: "123", minmagnitude: "3.5", orderby: "time-asc", format: "csv", eventtype: "earthquake",
     });
   });

@@ -38,6 +38,7 @@ import { loadTowns, loadedTowns, describePlace } from "./geo/towns";
 import { pickMainshock } from "./core/aftershock";
 import { RANK_RADIUS_KM } from "./core/scan";
 import { initPwa, promptInstall, checkUpdate, applyUpdate } from "./pwa";
+import { ensureIntensity, intensityCard, intensityRankCard } from "./ui/intensity";
 
 const saved = loadSaved();
 // 先用上次成功下載的資料畫出畫面（沒有就用假資料），同時在背景下載最新的 feed
@@ -172,6 +173,20 @@ function render() {
     if (radio) radio.checked = true;
   }
   if (focusSel) app.querySelector<HTMLElement>(focusSel)?.focus({ preventScroll: true });
+  if (r.mode === "public") void ensureIntensity(s, updateIntensity);
+}
+
+/** 震度圖層（實驗功能）算完一段時，只換那兩張卡，不重畫整頁（不打斷使用者的操作） */
+function updateIntensity() {
+  if (route().mode !== "public") return;
+  const card = document.getElementById("intensity-card");
+  if (card) card.outerHTML = String(safely(() => intensityCard(s)));
+  const rank = document.getElementById("intensity-rank");
+  if (rank) {
+    const open = !!rank.querySelector("details")?.open;
+    rank.outerHTML = String(safely(() => intensityRankCard(s)));
+    if (open) document.querySelector<HTMLDetailsElement>("#intensity-rank details")?.setAttribute("open", "");
+  }
 }
 
 /** 重畫時要保留內容的輸入框 */
