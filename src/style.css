@@ -625,3 +625,10 @@ table.tbl { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch;
 .fault-pop .fp-src a { color: var(--accent); }
 .fault-pop .fp-warn { margin: 8px 0 0; font-size: 0.8125rem; }
 .llbtn .lf.lv { border-color: #3a5a7c; color: #9cc6ef; }
+
+/* 震度圖層（實驗功能）：不用綠色、不做醒目警示 */
+.exp-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 0.6875rem; font-weight: 600;
+  color: var(--muted); border: 1px solid var(--line); vertical-align: 2px; }
+.itab th[scope="row"] { color: var(--text); font-weight: 600; }
+.itab td b { font-weight: 700; }
+.intensity .busy { color: var(--muted); font-size: 0.8125rem; }
