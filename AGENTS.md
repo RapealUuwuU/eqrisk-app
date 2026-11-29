@@ -13,7 +13,7 @@
 - **地圖平滑化只是顯示效果**：不重算更細的網格、不重做回測；點選顯示的數字一律取原始格子。
 - **service worker 不攔截其他網站的請求**（地圖圖磚）：OSM 禁止預抓與離線、CARTO 禁止長期快取與伺服器代理。
 - **金鑰不進 git**：CARTO 金鑰由使用者在 ⓘ 頁輸入（只存裝置），或建置時的 `VITE_CARTO_KEY`；`.env*` 已列入 `.gitignore`。CWA 授權碼只放在 Worker 的 Secret（使用者自己用 `wrangler secret put` 設定），只放 `Authorization` 標頭、不放網址。APK 的 release 簽章金鑰不進 repo。
-- **外部服務**：ExpTech 地震模擬器只放連結並標註「資料來源：ExpTech Studio 地震模擬器」與原始網址；ExpTech API 要先查條款才可串接（條款重點：讓使用者直接連 API、不要經自己的伺服器轉發；TREM 資料不可用於預測）。
+- **外部服務**：ExpTech 地震模擬器只放連結並標註「資料來源：ExpTech Studio 地震模擬器」與原始網址。**ExpTech 地震報告 API**（`/api/v2/eq/report`）已取得同意（2026-11 回信，紀錄在破專題 `docs/授權紀錄/ExpTech_地震報告API_2026-11.md`）：可當模型輸入、可由 Worker 定期讀取（**每小時一次**，使用者 2026-11-29 要求；帶 `If-None-Match`、參數依字母序、`minIntensity=0`），標示「資料來源：中央氣象署、ExpTech Studio（exptech.dev）」，以中央氣象署發布為準。其他 ExpTech API 仍要先查條款；**TREM 資料一律不用**。Worker 接 ExpTech 排在 12/9 之後（APP 12/6 起凍結）。
 - **`npm test` 與 `npm run build`（含 `scripts/check-dist.mjs`）都要過**，才部署（`npm run pages:deploy` 會先建置與檢查）。
 - **部署前先問使用者**：Cloudflare 帳號是使用者自己的，`wrangler login` 由使用者在瀏覽器完成；建立 KV、部署 Worker／Pages、寫入 KV 都要先取得同意。GitHub 帳號申訴期間不能 push：變更只在本機提交到分支。
 - Windows 用 `C:\Program Files\nodejs` 的 Node 24；C 槽空間有限，不要裝大型相依套件（界線簡化工具 mapshaper 不放進專案）。打包 APK 用的 JDK 21 在 `%LOCALAPPDATA%\Programs\jdk-21.0.13.1+2`、Android SDK 在 `%LOCALAPPDATA%\Android\Sdk`。
