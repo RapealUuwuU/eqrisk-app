@@ -11,12 +11,19 @@ export type HistoryView =
   | { status: "error"; error: string };
 
 /** 回放中：每一頁最上面的提示列（取代資料過期的提示） */
-export function historyBanner(s: State): string {
+export function historyBanner(s: State, playing: boolean): string {
   const h = s.history;
   if (!h) return "";
+  const snaps = h.quake.snapshots;
+  const curIdx = snaps.findIndex((x) => x.id === h.snap.id) + 1;
   return `<div class="histbar" role="status">
     <span><b>歷史回放</b>・${esc(h.quake.name)}・${esc(h.snap.label)}（${esc(twFull(h.snap.issued_at))}）。用事後資料重算的當時狀態，不是現在。</span>
-    <span class="histbar-btns"><a href="#/history">換時間點</a><button type="button" class="btn sm" data-act="history-exit">回到現在</button></span>
+    <span class="histbar-prog">第 ${curIdx} 個・共 ${snaps.length} 個時間點</span>
+    <span class="histbar-btns">
+      <a href="#/history">換時間點</a>
+      <button type="button" class="btn sm" data-act="history-toggle-play">${playing ? "⏸ 暫停播放" : "▶ 播放這組"}</button>
+      <button type="button" class="btn sm" data-act="history-exit">回到現在</button>
+    </span>
   </div>`;
 }
 

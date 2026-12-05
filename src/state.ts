@@ -24,6 +24,9 @@ export interface Cond {
 
 export type Locate = "idle" | "pending" | "denied" | "ok";
 
+/** 定位失敗時的具體原因，顯示給使用者看，避免只寫「無法定位」讓人摸不著頭緒 */
+export type LocateError = "permission" | "unavailable" | "timeout" | "unknown";
+
 import type { Quake } from "./data/exptech";
 import type { HistoryQuake, HistorySnapshot } from "./data/history";
 
@@ -32,6 +35,8 @@ export interface State {
   place: Place;
   cond: Cond;
   locate: Locate;
+  /** 定位失敗時的具體原因，顯示在位置按鈕旁，讓使用者知道怎麼辦 */
+  locateError?: LocateError;
   mapLayer: "p" | "ratio";
   scope: "point" | "all";
   /** 底圖代號（見 ui/basemaps.ts） */

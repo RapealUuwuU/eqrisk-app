@@ -333,7 +333,8 @@ function buildFaultLayer(data: FaultData): L.LayerGroup {
     ink.push(line);
     inkOf.set(ln.f, [...(inkOf.get(ln.f) ?? []), line]);
     // 看不見的粗線當點擊區（手指點細線很難點中）；不往下傳，點線不會被當成「換中心」
-    const hit = L.polyline(pts, { opacity: 0, weight: 16, bubblingMouseEvents: false });
+    // opacity 不能是 0，否則瀏覽器不會對這條線派發 click 事件；設為 0.1 幾乎看不見但可點擊
+    const hit = L.polyline(pts, { opacity: 0.1, weight: 16, bubblingMouseEvents: false });
     // 點開的說明用底部面板，不用 Leaflet 的彈出框：手機上地圖只有三百多像素高，彈出框會被地圖上的按鈕蓋住
     hit.on("click", () => openFaultSheet(f, !ln.o, inkOf.get(ln.f) ?? []));
     hits.push(hit);

@@ -54,19 +54,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
   padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(10px); gap: 8px;
 }
-/* 標題比雛型長（臺灣地震風險評估），窄螢幕時字級自動縮小，再不夠才用刪節號 */
-.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: clamp(0.875rem, 4.4vw, 1.0625rem); color: var(--text); min-width: 0; }
+/* 標題比雛型長（臺灣地震風險評估），窄螢幕時字級自動縮小，再不夠才用刪節號。
+   加上 max-width 防止品牌名稱佔用過多空間，導致右側按鈕在極窄螢幕被擠出視窗。 */
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: clamp(0.875rem, 4.4vw, 1.0625rem); color: var(--text); min-width: 0; max-width: 60%; }
 .brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand img { width: 26px; height: 26px; border-radius: 7px; flex: none; }
 .top-r { display: flex; align-items: center; gap: 6px; flex: none; }
 .ibtn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
 .ibtn svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .ibtn.on { background: var(--surface-2); color: var(--accent); }
-.mode.seg > a { padding: 6px 12px; }
+.mode.seg > a { padding: 6px 12px; white-space: nowrap; }
 @media (max-width: 350px) {
   .top { padding-left: 12px; padding-right: 12px; }
   .mode.seg > a { padding: 6px 8px; }
   .ibtn { width: 30px; height: 30px; }
+  .brand { max-width: 50%; font-size: 0.8rem; }
 }
 .seg { display: inline-flex; background: var(--surface-2); border-radius: 999px; padding: 3px; gap: 2px; flex-wrap: wrap; }
 .seg > a, .seg > button {
@@ -632,3 +634,26 @@ table.tbl { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch;
 .itab th[scope="row"] { color: var(--text); font-weight: 600; }
 .itab td b { font-weight: 700; }
 .intensity .busy { color: var(--muted); font-size: 0.8125rem; }
+
+/* #/log 首次載入約 1–2 MB：給一個明顯的「載入中」指示，免得使用者以為按了沒反應 */
+.logload {
+  display: flex; align-items: center; gap: 8px; padding: 16px; background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: 0.875rem;
+}
+.load-dots {
+  display: inline-block; width: 1.2em; height: 1.2em;
+}
+.load-dots::after {
+  content: "…"; animation: loadDots 1.5s steps(4, end) infinite;
+}
+@keyframes loadDots {
+  0% { content: "…"; }
+  25% { content: "…. "; }
+  50% { content: "… …"; }
+  75% { content: "… … "; }
+  100% { content: "…"; }
+}
+/* 減少動態設定時關掉動畫 */
+@media (prefers-reduced-motion: reduce) {
+  .load-dots::after { animation: none; content: "…"; }
+}

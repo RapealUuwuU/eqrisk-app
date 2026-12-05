@@ -98,7 +98,8 @@ export function renderLog(view: LogView, f: LogFilter, detail: LogDetail | null,
   </div>`;
   if (view.status === "error")
     return `${intro}<div class="card errcard" role="alert"><b>對答案紀錄載入失敗</b><p>${esc(view.error)}</p><button type="button" class="btn" data-act="log-retry">再試一次</button></div>`;
-  if (view.status !== "ok") return `${intro}<p class="muted">正在載入對答案紀錄（約 1–2 MB）…</p>`;
+  if (view.status !== "ok")
+    return `${intro}<div class="card logload" role="status" aria-live="polite"><span class="load-dots"></span><span>正在載入對答案紀錄（約 1–2 MB，視網路速度而定，通常幾秒鐘）…</span></div>`;
   const log = view.log;
   const years = [...new Set(log.rows.map((r) => r.t.slice(0, 4)))].sort().reverse();
   const sel = <T extends string | number>(key: string, cur: T, opts: [T, string][]) =>

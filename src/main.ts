@@ -83,6 +83,11 @@ let lastMain = "#/";
 let pendingScroll = "";
 let renderedHash: string | null = null;
 
+/** 歷史回放播放定時器；不為 null 表示正在自動切換快照 */
+let historyPlayTimer: ReturnType<typeof setInterval> | null = null;
+/** 播放間隔：每個快照停留 3 秒 */
+const HISTORY_PLAY_INTERVAL = 3000;
+
 const INSTALL_HINT_KEY = "eqrisk.installHint";
 const flag = {
   get: (key: string) => {
@@ -253,7 +258,7 @@ function safely<T>(fn: () => T): T | string {
 /** 畫面最上方的資料狀態提示：假資料、離線、過期都要讓人一眼看到（審查 S-12、NFR-R4） */
 function feedBar(): string {
   // 歷史回放中：只顯示回放的提示（資料本來就是過去的，不算過期）
-  if (s.history) return historyBanner(s);
+  if (s.history) return historyBanner(s, !!historyPlayTimer);
   const st = s.feedStatus, f = s.feed;
   if (f.mock && st?.origin === "loading") return `<div class="mockbar">正在取得最新資料…</div>`;
   if (f.mock && st?.origin === "mock")
@@ -443,13 +448,19 @@ function locate(opt: { focusMap?: boolean; fresh?: boolean } = {}) {
       const place: Place = { lat, lon, label: "目前位置", detail: "正在判斷鄉鎮區…", source: "gps", accuracyM: accuracy };
       s.place = place;
       s.locate = "ok";
+      s.locateError = undefined;
       save(s);
       render();
       if (opt.focusMap) focusCircle(lat, lon, s.cond.radiusKm);
       void resolveLabel(place);
     },
-    () => {
+    (err) => {
       s.locate = "denied";
+      // Geolocation PositionError.code：1=權限拒絕，2=位置不可用，3=逾時
+      if (err.code === 1) s.locateError = "permission";
+      else if (err.code === 2) s.locateError = "unavailable";
+      else if (err.code === 3) s.locateError = "timeout";
+      else s.locateError = "unknown";
       render();
     },
     // 不要求高精度：模型一格約 20 公里，不需要公尺級定位；也比較省電、比較快
@@ -491,6 +502,7 @@ app.addEventListener("click", (ev) => {
   else if (d.act === "share-go") return void shareNow();
   else if (d.act === "share-copy") return void copyLink();
   else if (d.act === "dismiss-shared") sharedKind = "";
+  else if (d.act === "history-toggle-play") return toggleHistoryPlay();
   else if (d.act === "history-exit") return exitHistory();
   else if (d.act === "history-retry") return (historyView = { status: "idle" }), render();
   else if (d.act === "log-retry") return (logView = { status: "idle" }), render();
@@ -736,6 +748,7 @@ async function enterHistory(id: string) {
 function exitHistory() {
   const h = s.history;
   if (!h) return;
+  historyPause();
   s.history = undefined;
   s.place = h.back.place;
   s.cond = h.back.cond;
@@ -746,6 +759,39 @@ function exitHistory() {
   if (route().mode === "history") location.hash = "#/";
   else render();
   void refreshFeed();
+}
+
+/** 暫停歷史回放播放 */
+function historyPause(): void {
+  if (historyPlayTimer) {
+    clearInterval(historyPlayTimer);
+    historyPlayTimer = null;
+  }
+}
+
+/** 切換歷史回放播放／暫停 */
+function toggleHistoryPlay(): void {
+  if (!s.history) return;
+  if (historyPlayTimer) {
+    historyPause();
+  } else {
+    historyPlayStep();
+    historyPlayTimer = setInterval(historyPlayStep, HISTORY_PLAY_INTERVAL);
+  }
+  render();
+}
+
+/** 播放到下一個快照；若已是最後一個則自動停止 */
+function historyPlayStep(): void {
+  const h = s.history;
+  if (!h) { historyPause(); return; }
+  const snaps = h.quake.snapshots;
+  const curIdx = snaps.findIndex((x) => x.id === h.snap.id);
+  if (curIdx < 0 || curIdx >= snaps.length - 1) {
+    historyPause();
+    return;
+  }
+  void enterHistory(snaps[curIdx + 1].id);
 }
 
 // ---------- 分享網址 ----------

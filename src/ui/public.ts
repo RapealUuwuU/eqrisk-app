@@ -46,7 +46,13 @@ function scenario(s: State, label: string, c: Partial<Cond>, all = false) {
 function locButton(s: State): string {
   let main = esc(s.place.label), sub = esc(s.place.detail ?? ""), subCls = "";
   if (s.locate === "pending") (main = "定位中…"), (sub = "");
-  else if (s.locate === "denied") (sub = "無法定位，暫用這個位置"), (subCls = "warn-text");
+  else if (s.locate === "denied") {
+    subCls = "warn-text";
+    if (s.locateError === "permission") sub = "定位權限被封鎖。可到瀏覽器設定允許，或下方點縣市手動選位置。";
+    else if (s.locateError === "unavailable") sub = "無法取得定位資訊。請下方點縣市手動選位置。";
+    else if (s.locateError === "timeout") sub = "定位逾時。請再按一次「使用目前位置」，或下方點縣市手動選位置。";
+    else sub = "定位失敗。請下方點縣市手動選位置。";
+  }
   return `
     <button class="loc" data-act="pick-place" aria-label="換位置">
       <svg viewBox="0 0 24 24" class="ico"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
