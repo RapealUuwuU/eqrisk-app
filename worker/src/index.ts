@@ -23,7 +23,7 @@ export const SLOT_MS = 5 * 60_000;
  */
 export const RAW_TTL_S = 120 * 86_400;
 /** KV 單一值上限 25 MiB；超過就不存原始回應（只會在極端情況發生，快照仍然會存） */
-export const RAW_MAX_CHARS = 20_000_000;
+const RAW_MAX_CHARS = 20_000_000;
 export const archiveKey = (day: string) => `archive:${day}`;
 export const rawKey = (day: string, key: SourceKey) => `raw:${day}:${key}`;
 
