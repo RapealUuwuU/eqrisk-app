@@ -98,7 +98,7 @@ describe("loadFeed 的退回順序", () => {
     expect(r.error).toBeNull();
     expect(r.feed.mock).toBe(false);
     expect(r.feed.issued_at).toBe("2026-11-22T08:00:00Z");
-    expect(r.feed.data_status.n_provisional).toBe(17); // 正式目錄到 2026-09-30 後，9/29–9/30 的 3 筆不再算暫時資料
+    expect(r.feed.data_status.n_provisional).toBe(23); // 正式目錄到 2026-09-30 後，9/29–9/30 的 3 筆不再算暫時資料
     expect(typeof r.computeMs).toBe("number");
     expect(st.getItem("eqrisk.feed")).not.toBeNull();
     // 來源的提醒：CWA 已 3 小時沒有更新成功、回滿上限

@@ -131,7 +131,7 @@ export function rankCard(f: Feed): string {
   const rank = nationalRank(f);
   const head = `<div class="rk-head"><b>全台排行：和平常比，倍數最高的地方</b></div>`;
   const cap = `各縣市周圍 ${RANK_RADIUS_KM} 公里，只列現在機率 ${MIN_P_TEXT} 以上的組合，每個縣市取倍數最高的一組`;
-  const foot = `<p class="rk-foot">統計機率，不是地震預報。點一項就換成那個地點和條件。</p>`;
+  const foot = `<p class="rk-foot">統計機率，不是地震預報。點一項就換成那個地點和條件。金門、連江在模型網格（北緯 21–26°、東經 119–123°）外，不列入排行。</p>`;
   if (!rank.length)
     return `<section class="card rank">${head}<p class="rk-flat">目前沒有任何縣市的機率達到 ${MIN_P_TEXT}，無法排行。</p>${foot}</section>`;
   const rows = rank.map((h, i) =>
