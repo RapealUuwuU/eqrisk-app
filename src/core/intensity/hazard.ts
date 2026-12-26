@@ -12,6 +12,7 @@ import { bvnUpper, normSf } from "./normal";
 import { liuTsaiLnY, liuTsaiSigma, mechanismFlags, PHUNG_SIGMA, phungPrepared } from "./gmpe";
 import { haversineKm, ruptureSizeKm, virtualRectDistances } from "./geometry";
 import { mlPgaOffset, mwFromMl, type IntensityModel } from "./model";
+import { applyIsotonicCorrection } from "./isotonic";
 
 export interface Bins {
   ml: number[];
@@ -69,6 +70,8 @@ export function* siteFractionsSteps(model: IntensityModel, cells: { lat: number[
   const lnvSite = model.pgv_site.c * Math.log(vs30 / model.pgv_site.vs30_ref);
   const strikes = Array.from({ length: st.n_strikes }, (_, i) => (i * 360) / st.n_strikes);
   const muAs = new Array<number>(Math.max(st.n_strikes, 1)).fill(0);
+  // M1：震度分段校正只動 PGA 側的 muA（ln 空間加性修正），A_k 公式、PGV、muV 不動
+  const iso = st.isotonic_correction;
   // 震源：每格中心
   const src: { i: number; lat: number; lon: number; repi: number }[] = [];
   for (let i = 0; i < nCell; i++) {
@@ -102,6 +105,7 @@ export function* siteFractionsSteps(model: IntensityModel, cells: { lat: number[
             muAs[j] = pga(d.rrup, d.rjb, d.rx) + shiftA;
           }
         const nMu = finite ? strikes.length : 1;
+        if (iso) for (let j = 0; j < nMu; j++) muAs[j] = applyIsotonicCorrection(muAs[j], iso);
         for (let k = 0; k < codes.length; k++) {
           let p = 0;
           for (let j = 0; j < nMu; j++) p += exceed(codes[k], muAs[j], sdA, muV, sdV, model.rho);

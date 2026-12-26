@@ -1,4 +1,6 @@
 // 震度圖層的模型檔（public/model/intensity_v0.json，由破專題 app/export_intensity_model.py 產生）與小工具。
+import type { IsotonicCorrection } from "./isotonic";
+import { validateIsotonicCorrection } from "./isotonic";
 
 export interface IntensityModel {
   version: 1;
@@ -16,6 +18,8 @@ export interface IntensityModel {
     dlny_dmw: { pga: number; pgv: number };
     codes: number[];
     wc94_all: { rld: [number, number]; rw: [number, number] };
+    /** M1 震度分段校正（選填；未提供時行為同 v2 之前） */
+    isotonic_correction?: IsotonicCorrection;
   };
   ml_to_mw: { a: number; b: number; c: number; h: number; g: number; depth_cap_km: number | null; sigma: number };
   component: { mu_ln_pga: number; mu_ln_pgv: number; sd: number };
@@ -45,6 +49,13 @@ export function validateIntensityModel(raw: unknown, cells?: { lat: number[]; lo
   if (m.depth_frac.some((r) => r.length !== m.settings.depth_edges.length - 1 || !r.every(isNum))) bad("深度分布格式不對");
   if (!m.vs30?.values?.length || m.vs30.values.length !== m.vs30.lats.length) bad("Vs30 網格格式不對");
   for (const v of [m.rho, m.component?.mu_ln_pga, m.pgv_site?.c, m.ml_to_mw?.a, m.pga_ml_correction?.c0]) if (!isNum(v)) bad("係數不是數字");
+  if (m.settings?.isotonic_correction !== undefined) {
+    try {
+      validateIsotonicCorrection(m.settings.isotonic_correction);
+    } catch (e) {
+      bad(e instanceof Error ? e.message : "isotonic_correction 格式不對");
+    }
+  }
   if (cells) {
     if (cells.lat.length !== n) bad("震度模型檔和資料的格數不同");
     for (let i = 0; i < n; i++)
