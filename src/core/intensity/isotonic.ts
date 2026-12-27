@@ -3,9 +3,8 @@
 // 對 PGA 中位數 muA 做加性修正，A_k 積分公式本身不動（同 23-5 草案 v2 修訂要點）。
 // 係數只從 public/model/intensity_v0.json 的 settings.isotonic_correction 讀取，不硬編碼。
 //
-// 注意：截至 2026-12-26，Muse 2026-12-23 的擬合係數（breakpoints／offsets）未公布到共用大腦或
-// 任何可及的 repo；intensity_v0.json 內放的是 identity 佔位（offsets 全 0），機制生效、數值不變。
-// 正式係數到位前，本模組不得被解讀為「已上線校正」。
+// 2026-12-27：正式係數 m1-isotonic-v2 已接入 intensity_v0.json（Muse 2026-12-23 擬合、n=8834）；
+// 軸語意經 Muse 2026-12-27 確認：x=pred_cont、y=obs_cont、out_of_bounds=clip。未驗收不部署。
 
 export interface IsotonicCorrection {
   /** ln PGA（gal）的遞增斷點 */

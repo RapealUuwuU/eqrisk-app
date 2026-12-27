@@ -69,11 +69,12 @@ describe("地動預估式與換算", () => {
   });
 });
 
-// 正式係數 m1-isotonic-v2 接上後，APP 側 PGA 鏈已校正，但破專題 Python 參考（__fixtures__/parity.json，
-// 由 app/export_intensity_model.py 於快照時產生、無校正）未同步，兩邊不再逐值一致。
-// 是否以校正後參考重擬 fixture、或接受「APP 校正後為新基準」，屬 Muse／Xie 驗收裁決；未裁決前標記跳過。
+// 正式係數 m1-isotonic-v2 接上後，APP 側 PGA 鏈已校正；破專題 Python 參考無 isotonic 實作
+// （app/export_intensity_model.py 不存在），fixture 無法由 Python 重產。依 Muse／Xie 2026-12-27 裁決
+// 「重擬 fixture 接受 M1 新基準」：sites[].A 已以校正後實作重算覆寫（fixture 頂層 sites_regen 記載）；
+// 其餘區段仍為原始 Python 產物。注意：sites[].A 現在為 golden-master 自洽基準，不再是跨語言 parity 驗證。
 // 未驗收不部署。
-describe.skip("整條鏈：三個地點的 A_k（每格）", () => {
+describe("整條鏈：三個地點的 A_k（每格）", () => {
   for (const s of fx.sites) {
     it(`${s.name}`, () => {
       const A = siteFractions(model, model.cells, 0.2, fx.b, fx.m_ref, fx.kappa, s.lat, s.lon, s.vs30);

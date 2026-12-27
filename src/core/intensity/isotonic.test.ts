@@ -50,7 +50,7 @@ describe("applyIsotonicCorrection", () => {
 
 // Muse 2026-12-27 公布正式係數（reports/2026-12-27_muse_M1_isotonic係數.json）；Codex 接線：
 // breakpoints = x_thresholds、offsets = y_thresholds − x_thresholds（isotonic E[obs|pred] 加性 ln-PGA 修正）。
-// 軸語意由資料形狀推斷（y 單調不減、首值=1、值域同 ln PGA），待 Muse 於驗收時確認。未驗收不部署。
+// 軸語意經 Muse 2026-12-27 確認：x=pred_cont、y=obs_cont、out_of_bounds=clip。未驗收不部署。
 describe("intensity_v0.json 的 M1 v2 正式校正", () => {
   it("模型檔通過驗證，且為 m1-isotonic-v2 正式係數（192 斷點）", () => {
     const m = validateIntensityModel(modelJson);
