@@ -1,12 +1,18 @@
-// 進入點：hash 路由（GitHub Pages 不必設定伺服器轉址）、事件委派、定位、PWA。
+// 進入點：hash 路由（靜態網站不必設定伺服器轉址）、事件委派、定位、PWA。
 //
 // 畫面的更新方式很單純：狀態（s）一變就整頁重畫。為了不讓「整頁重畫」打斷使用者，render() 會保留
 // 展開中的摺疊區、輸入到一半的文字與鍵盤焦點；地圖則由 ui/map.ts 自己留著，不跟著重建。
 import "./style.css";
 import { makeMockFeed } from "./data/mock";
 import { cachedFeed, loadFeed, staleHours } from "./data/feed";
-import { findSnapshot, loadHistoryFeed, loadHistoryIndex } from "./data/history";
+import { findQuakeByTime, findSnapshot, loadHistoryFeed, loadHistoryIndex } from "./data/history";
 import { historyBanner, renderHistory, type HistoryView } from "./ui/history";
+import { renderLog, renderLogList, defaultLogFilter, type LogView, type LogFilter, type LogDetail } from "./ui/log";
+import { loadVerifyLog, loadCurve, type VerifyLog } from "./data/verifylog";
+import { liveRows } from "./core/livelog";
+import { lastSources } from "./data/feed";
+import { pointWeights } from "./core/hazard";
+import { epicenterText } from "./geo/towns";
 import { fetchQuakes, type Quake } from "./data/exptech";
 import type { State, Cond, Place } from "./state";
 import { COUNTIES, DEFAULT_COND, RADIUS_MIN, RADIUS_MAX, loadSaved, save, nearestCounty, placeShort, sliderCond, type CondSlider } from "./state";
@@ -32,6 +38,7 @@ import { loadTowns, loadedTowns, describePlace } from "./geo/towns";
 import { pickMainshock } from "./core/aftershock";
 import { RANK_RADIUS_KM } from "./core/scan";
 import { initPwa, promptInstall, checkUpdate, applyUpdate } from "./pwa";
+import { ensureIntensity, intensityCard, intensityRankCard } from "./ui/intensity";
 
 const saved = loadSaved();
 // 先用上次成功下載的資料畫出畫面（沒有就用假資料），同時在背景下載最新的 feed
@@ -58,6 +65,10 @@ let sharedKind: "" | "place" | "cond" = "";
 let sheetQuake: Quake | null = null;
 /** 歷史回放頁的清單（第一次打開 #/history 才下載） */
 let historyView: HistoryView = { status: "idle" };
+/** 事後對答案（#/log）：第一次打開才下載；篩選條件與展開的那一則只存在記憶體 */
+let logView: LogView = { status: "idle" };
+let logFilter: LogFilter = defaultLogFilter();
+let logDetail: LogDetail | null = null;
 /** 我的情境（只存在這支手機） */
 let favs: Fav[] = loadFavs();
 /** 通知規則與各規則的狀態（只存在這支手機）；ntMsg 是設定畫面上的操作結果提示 */
@@ -71,6 +82,11 @@ let lastMain = "#/";
 /** 換頁後要捲到的區塊（例如從地圖設定跳到 ⓘ 頁的金鑰設定） */
 let pendingScroll = "";
 let renderedHash: string | null = null;
+
+/** 歷史回放播放定時器；不為 null 表示正在自動切換快照 */
+let historyPlayTimer: ReturnType<typeof setInterval> | null = null;
+/** 播放間隔：每個快照停留 3 秒 */
+const HISTORY_PLAY_INTERVAL = 3000;
 
 const INSTALL_HINT_KEY = "eqrisk.installHint";
 const flag = {
@@ -93,10 +109,11 @@ let installHint = flag.get(INSTALL_HINT_KEY) !== "off";
 
 const app = document.getElementById("app")!;
 
-type Route = { mode: "public" } | { mode: "info" } | { mode: "history" } | { mode: "expert"; tab: ExpertTab };
+type Route = { mode: "public" } | { mode: "info" } | { mode: "history" } | { mode: "log" } | { mode: "expert"; tab: ExpertTab };
 function route(): Route {
   if (/^#\/info/.test(location.hash)) return { mode: "info" };
   if (/^#\/history/.test(location.hash)) return { mode: "history" };
+  if (/^#\/log/.test(location.hash)) return { mode: "log" };
   const m = location.hash.match(/^#\/expert\/(map|mag|time|verify|more)/);
   return m ? { mode: "expert", tab: m[1] as ExpertTab } : { mode: "public" };
 }
@@ -121,9 +138,11 @@ function render() {
   detachMap();
   document.documentElement.classList.toggle("map-full", s.mapFull);
   if (r.mode === "history" && historyView.status === "idle") void openHistoryIndex();
+  if (r.mode === "log" && logView.status === "idle") void openLog();
   const body = safely(() =>
     info ? renderInfo(s, lastMain, renderNotifyCard(notifyView()))
     : r.mode === "history" ? renderHistory(s, historyView)
+    : r.mode === "log" ? renderLog(logView, logFilter, logDetail, replayOf)
     : expert ? renderExpert(s, r.tab)
     : renderPublic(s, { installHint, shared: sharedKind }),
   );
@@ -159,6 +178,20 @@ function render() {
     if (radio) radio.checked = true;
   }
   if (focusSel) app.querySelector<HTMLElement>(focusSel)?.focus({ preventScroll: true });
+  if (r.mode === "public") void ensureIntensity(s, updateIntensity);
+}
+
+/** 震度圖層（實驗功能）算完一段時，只換那兩張卡，不重畫整頁（不打斷使用者的操作） */
+function updateIntensity() {
+  if (route().mode !== "public") return;
+  const card = document.getElementById("intensity-card");
+  if (card) card.outerHTML = String(safely(() => intensityCard(s)));
+  const rank = document.getElementById("intensity-rank");
+  if (rank) {
+    const open = !!rank.querySelector("details")?.open;
+    rank.outerHTML = String(safely(() => intensityRankCard(s)));
+    if (open) document.querySelector<HTMLDetailsElement>("#intensity-rank details")?.setAttribute("open", "");
+  }
 }
 
 /** 重畫時要保留內容的輸入框 */
@@ -225,13 +258,15 @@ function safely<T>(fn: () => T): T | string {
 /** 畫面最上方的資料狀態提示：假資料、離線、過期都要讓人一眼看到（審查 S-12、NFR-R4） */
 function feedBar(): string {
   // 歷史回放中：只顯示回放的提示（資料本來就是過去的，不算過期）
-  if (s.history) return historyBanner(s);
+  if (s.history) return historyBanner(s, !!historyPlayTimer);
   const st = s.feedStatus, f = s.feed;
   if (f.mock && st?.origin === "loading") return `<div class="mockbar">正在取得最新資料…</div>`;
   if (f.mock && st?.origin === "mock")
     return `<div class="mockbar">無法取得模型資料（${esc(st.error ?? "原因不明")}）：以下是示意用假資料，不是真實機率</div>`;
   if (f.mock) return `<div class="mockbar">雛型：所有數字都是假資料，只用來試操作</div>`;
   const h = staleHours(f);
+  if (st?.origin === "base")
+    return `<div class="mockbar">無法取得最新的地震資料（${esc(st.error ?? "原因不明")}）：目前只用正式地震目錄計算，之後發生的地震沒有算進去，數字可能明顯偏低</div>`;
   if (st?.origin === "cache")
     return `<div class="mockbar">${h ? "資料已過期・" : ""}目前顯示上次取得的資料（${twTime(f.issued_at)} 發布）${st.error ? `：${esc(st.error)}` : ""}</div>`;
   if (h) return `<div class="mockbar">資料已 ${h < 48 ? `${Math.round(h)} 小時` : `${Math.round(h / 24)} 天`}沒有更新（最後發布 ${twTime(f.issued_at)}），數字可能過時</div>`;
@@ -262,7 +297,7 @@ async function refreshFeed() {
   // 畫面上已經有這次開啟時下載到的資料，這次失敗就保留它，不要換成更舊的快取或假資料
   if (r.origin !== "network" && s.feedStatus?.origin === "network") return;
   s.feed = r.feed;
-  s.feedStatus = { origin: r.origin, error: r.error };
+  s.feedStatus = { origin: r.origin, error: r.error, computeMs: r.computeMs, via: r.via };
   render();
   nameEpicenter();
   void evaluateNotifications();
@@ -413,13 +448,19 @@ function locate(opt: { focusMap?: boolean; fresh?: boolean } = {}) {
       const place: Place = { lat, lon, label: "目前位置", detail: "正在判斷鄉鎮區…", source: "gps", accuracyM: accuracy };
       s.place = place;
       s.locate = "ok";
+      s.locateError = undefined;
       save(s);
       render();
       if (opt.focusMap) focusCircle(lat, lon, s.cond.radiusKm);
       void resolveLabel(place);
     },
-    () => {
+    (err) => {
       s.locate = "denied";
+      // Geolocation PositionError.code：1=權限拒絕，2=位置不可用，3=逾時
+      if (err.code === 1) s.locateError = "permission";
+      else if (err.code === 2) s.locateError = "unavailable";
+      else if (err.code === 3) s.locateError = "timeout";
+      else s.locateError = "unknown";
       render();
     },
     // 不要求高精度：模型一格約 20 公里，不需要公尺級定位；也比較省電、比較快
@@ -461,8 +502,13 @@ app.addEventListener("click", (ev) => {
   else if (d.act === "share-go") return void shareNow();
   else if (d.act === "share-copy") return void copyLink();
   else if (d.act === "dismiss-shared") sharedKind = "";
+  else if (d.act === "history-toggle-play") return toggleHistoryPlay();
   else if (d.act === "history-exit") return exitHistory();
   else if (d.act === "history-retry") return (historyView = { status: "idle" }), render();
+  else if (d.act === "log-retry") return (logView = { status: "idle" }), render();
+  else if (d.act === "log-more") return (logFilter.limit += 100), refreshLogList();
+  else if (d.act === "log-open") return void openLogRow(Number(d.id));
+  else if (d.act === "log-goto") return logGoto(Number(d.id));
   else if (d.act === "reload") return location.reload();
   else if (d.act === "show-disclaimer") return void showDisclaimer(s.feed.mock, true);
   else if (d.act === "install") return void promptInstall();
@@ -666,6 +712,7 @@ async function openHistoryIndex() {
     historyView = { status: "error", error: e instanceof Error && e.name !== "TypeError" ? e.message : "無法連線" };
   }
   if (route().mode === "history") render();
+  else if (route().mode === "log") refreshLogList();
 }
 
 /**
@@ -701,6 +748,7 @@ async function enterHistory(id: string) {
 function exitHistory() {
   const h = s.history;
   if (!h) return;
+  historyPause();
   s.history = undefined;
   s.place = h.back.place;
   s.cond = h.back.cond;
@@ -711,6 +759,39 @@ function exitHistory() {
   if (route().mode === "history") location.hash = "#/";
   else render();
   void refreshFeed();
+}
+
+/** 暫停歷史回放播放 */
+function historyPause(): void {
+  if (historyPlayTimer) {
+    clearInterval(historyPlayTimer);
+    historyPlayTimer = null;
+  }
+}
+
+/** 切換歷史回放播放／暫停 */
+function toggleHistoryPlay(): void {
+  if (!s.history) return;
+  if (historyPlayTimer) {
+    historyPause();
+  } else {
+    historyPlayStep();
+    historyPlayTimer = setInterval(historyPlayStep, HISTORY_PLAY_INTERVAL);
+  }
+  render();
+}
+
+/** 播放到下一個快照；若已是最後一個則自動停止 */
+function historyPlayStep(): void {
+  const h = s.history;
+  if (!h) { historyPause(); return; }
+  const snaps = h.quake.snapshots;
+  const curIdx = snaps.findIndex((x) => x.id === h.snap.id);
+  if (curIdx < 0 || curIdx >= snaps.length - 1) {
+    historyPause();
+    return;
+  }
+  void enterHistory(snaps[curIdx + 1].id);
 }
 
 // ---------- 分享網址 ----------
@@ -784,3 +865,101 @@ void refreshFeed()
     if (sharedAtStart?.place) return;
     if (!saved.place || saved.place.source === "gps") locate();
   });
+
+
+// ---------- 事後對答案（#/log） ----------
+
+/** 對答案的一則 → 回放的時間點（回放清單載入後才有） */
+const replayOf = (r: { t: string; ml: number }) => {
+  if (r.ml < 6 || historyView.status !== "ok") return null;
+  const q = findQuakeByTime(historyView.index, r.t);
+  return q ? q.snapshots.map((x) => ({ id: x.id, label: x.label })) : null;
+};
+
+async function openLog() {
+  logView = { status: "loading" };
+  if (historyView.status === "idle") void openHistoryIndex();
+  try {
+    logView = { status: "ok", log: withLive(await loadVerifyLog()) };
+  } catch (e) {
+    logView = { status: "error", error: e instanceof Error && e.name !== "TypeError" ? e.message : "無法連線" };
+  }
+  if (route().mode === "log") render();
+}
+
+/**
+ * 匯出之後的新地震：用首頁同一份模型與暫時資料在手機上現算（src/core/livelog.ts），加到紀錄最前面。
+ * 首頁資料還沒算好（例如第一次打開就直接進 #/log）時先不加，之後首頁更新完再重開這頁就會有。
+ */
+function withLive(log: VerifyLog): VerifyLog {
+  const src = lastSources;
+  if (!src) return log;
+  try {
+    const feed = s.feed;
+    const rows = liveRows({
+      model: src.model, doc: src.doc, kappa: feed.params.kappa,
+      weightsAt: (lat, lon) => pointWeights(feed, lat, lon, log.rule.radius_km),
+      placeOf: (lat, lon) => { const idx = loadedTowns(); return idx ? epicenterText(idx, lat, lon) : null; },
+    }, log.rows);
+    if (!rows.length) return log;
+    const liveSince = log.rows.reduce((mx, r) => (r.t > mx ? r.t : mx), "");
+    const all = [...rows, ...log.rows].sort((a, b) => Date.parse(b.t) - Date.parse(a.t));
+    return { ...log, rows: all, byId: new Map(all.map((r) => [r.id, r])), liveCount: rows.length, liveSince };
+  } catch (e) {
+    console.warn("事後對答案：新地震現算失敗", e);
+    return log;
+  }
+}
+
+/** 篩選改變時只重畫清單（搜尋框不會失去焦點） */
+function refreshLogList() {
+  const el = document.getElementById("log-list");
+  if (!el || logView.status !== "ok") return render();
+  el.innerHTML = renderLogList(logView.log, logFilter, logDetail, replayOf);
+}
+
+async function openLogRow(id: number) {
+  if (logView.status !== "ok") return;
+  if (logDetail?.id === id) return (logDetail = null), refreshLogList();
+  const row = logView.log.byId.get(id);
+  if (!row) return;
+  logDetail = { id, loading: row.hasCurve };
+  refreshLogList();
+  if (!row.hasCurve) return;
+  try {
+    const curve = await loadCurve(row);
+    if (logDetail?.id === id) logDetail = { id, curve };
+  } catch (e) {
+    if (logDetail?.id === id) logDetail = { id, error: e instanceof Error && e.name !== "TypeError" ? e.message : "無法連線" };
+  }
+  if (route().mode === "log") refreshLogList();
+}
+
+function logGoto(id: number) {
+  if (logView.status !== "ok") return;
+  const row = logView.log.byId.get(id);
+  if (!row) return;
+  if (s.history) exitHistory();
+  location.hash = "#/";
+  pickOnMap(row.lat, row.lon);
+}
+
+const onLogFilter = (ev: Event) => {
+  const t = ev.target as HTMLInputElement | HTMLSelectElement;
+  const key = t.dataset?.logf as keyof LogFilter | undefined;
+  if (!key) return;
+  const v = t.value;
+  if (key === "minM") logFilter.minM = Number(v) || 0;
+  else if (key === "q" || key === "year") logFilter[key] = v.slice(0, 40);
+  else if (key === "period" && (v === "all" || v === "test" || v === "train")) logFilter.period = v;
+  else if (key === "kind" && (v === "all" || v === "main" || v === "after")) logFilter.kind = v;
+  else if (key === "result" && (v === "all" || v === "hit" || v === "miss")) logFilter.result = v;
+  logFilter.limit = 100;
+  logDetail = null;
+  refreshLogList();
+};
+app.addEventListener("input", (ev) => (ev.target as HTMLElement).dataset?.logf === "q" && onLogFilter(ev));
+app.addEventListener("change", (ev) => {
+  const k = (ev.target as HTMLElement).dataset?.logf;
+  if (k && k !== "q") onLogFilter(ev);
+});

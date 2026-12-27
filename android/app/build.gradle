@@ -1,0 +1,76 @@
+apply plugin: 'com.android.application'
+
+// 正式簽章（release）：金鑰庫與密碼都不在倉庫裡。位置預設是 %USERPROFILE%\.eqrisk-release\key.properties
+// （由 scripts/make-release-key.ps1 產生），也可以用環境變數 EQRISK_KEY_PROPERTIES 指定別的檔案。
+// 沒有這個檔案時 release 不簽章，scripts/build-apk.ps1 -Release 會直接停下來。
+def releaseKeyFile = file(System.getenv("EQRISK_KEY_PROPERTIES") ?: "${System.getProperty('user.home')}/.eqrisk-release/key.properties")
+def releaseKey = new Properties()
+if (releaseKeyFile.exists()) {
+    releaseKeyFile.withInputStream { releaseKey.load(it) }
+}
+
+android {
+    namespace = "tw.eqrisk.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "tw.eqrisk.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 2
+        versionName "0.3.1"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (releaseKeyFile.exists()) {
+                storeFile file(releaseKey.getProperty("storeFile"))
+                storePassword releaseKey.getProperty("storePassword")
+                keyAlias releaseKey.getProperty("keyAlias")
+                keyPassword releaseKey.getProperty("keyPassword")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (releaseKeyFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

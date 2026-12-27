@@ -42,7 +42,7 @@ export function levelOf(ratio: number): Level {
   if (ratio < 1 / LEVEL_EDGES[0])
     return {
       key: "lv0", title: "低於平常",
-      hint: "「平常」是長期平均，包含過去大地震後的餘震期，平靜時期比它低很常見。這不代表比較安全，防震準備照常。",
+      hint: "「平常」＝只有背景的模型：空間分布用長期平均，總量用近 730 天滾動校準（約等於近兩年同長度窗的平均水準），包含過去大地震後的餘震期，平靜時期比它低很常見。這不代表比較安全，防震準備照常。",
     };
   if (ratio < LEVEL_EDGES[0])
     return { key: "lv0", title: "和平常差不多", hint: "台灣本來就常有地震，平時的防震準備照常就好。" };

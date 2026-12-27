@@ -4,10 +4,13 @@
 // - Android／桌面 Chrome：瀏覽器判斷可安裝後會發 beforeinstallprompt，我們留著，讓 APP 內的按鈕也能觸發
 //   （瀏覽器選單的「安裝應用程式」照樣可用）。
 // - iPhone：沒有這個事件，只能請使用者用 Safari 的「分享 → 加入主畫面」，所以顯示文字說明。
+// Android APP（APK，用 Capacitor 包裝）：網頁檔案都在安裝檔裡，不註冊 service worker（更新要裝新版 APK）。
 
 export interface PwaState {
   /** 已經以「安裝後的 APP」開啟（不是瀏覽器分頁） */
   standalone: boolean;
+  /** 在 Android APP（APK）裡執行 */
+  native: boolean;
   ios: boolean;
   /** 瀏覽器給了安裝事件，可以由 APP 內的按鈕觸發 */
   canInstall: boolean;
@@ -21,6 +24,7 @@ export interface PwaState {
 
 export const pwa: PwaState = {
   standalone: false,
+  native: false,
   ios: false,
   canInstall: false,
   offlineReady: false,
@@ -32,8 +36,19 @@ let deferred: BeforeInstallPromptEvent | null = null;
 let registration: ServiceWorkerRegistration | undefined;
 let notify: () => void = () => {};
 
+/** Capacitor 在網頁載入前注入 window.Capacitor；一般瀏覽器沒有 */
+export function isNativeApp(): boolean {
+  const cap = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return typeof cap?.isNativePlatform === "function" && cap.isNativePlatform();
+}
+
 export function initPwa(onChange: () => void) {
   notify = onChange;
+  if (isNativeApp()) {
+    // APK：檔案都在安裝檔裡，本來就能離線開；service worker 的快取只會讓新版 APK 顯示舊畫面
+    pwa.native = pwa.standalone = pwa.offlineReady = true;
+    return;
+  }
   const nav = navigator as Navigator & { standalone?: boolean };
   pwa.standalone = matchMedia("(display-mode: standalone)").matches || nav.standalone === true;
   // iPadOS 13 之後自稱 Mac，要用觸控點數分辨

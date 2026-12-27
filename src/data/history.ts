@@ -26,6 +26,8 @@ export interface HistoryQuake {
   lat: number;
   lon: number;
   depth_km?: number;
+  /** 2026-11-24 起自動加入的 M6 以上地震（只有主震前後 1 小時兩個時間點）；代表性的 4 個地震沒有這個旗標 */
+  auto?: boolean;
   snapshots: HistorySnapshot[];
 }
 
@@ -62,6 +64,7 @@ export function validateHistoryIndex(raw: unknown): HistoryIndex {
     if (!snapshots.length) continue;
     const quake: HistoryQuake = { id: q.id, name: q.name, time: q.time, ml: q.ml, lat: q.lat, lon: q.lon, snapshots };
     if (fin(q.depth_km)) quake.depth_km = q.depth_km;
+    if (q.auto === true) quake.auto = true;
     quakes.push(quake);
   }
   if (!quakes.length) throw new Error("歷史回放清單是空的");
@@ -97,4 +100,10 @@ export function findSnapshot(idx: HistoryIndex, id: string): { quake: HistoryQua
     if (snap) return { quake, snap };
   }
   return null;
+}
+
+/** 發震時間（ISO）相差 5 秒內的回放地震：事後對答案頁用來接「看回放」按鈕 */
+export function findQuakeByTime(idx: HistoryIndex, iso: string): HistoryQuake | null {
+  const t = Date.parse(iso);
+  return idx.quakes.find((q) => Math.abs(Date.parse(q.time) - t) <= 5000) ?? null;
 }

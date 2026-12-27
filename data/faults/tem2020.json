@@ -1,0 +1,459 @@
+{
+ "_sources": {
+  "mw": "Shyu, J.B.H., Yin, Y.-H., Chen, C.-H., Chuang, Y.-R., Liu, S.-C. (2020) Updates to the on-land seismogenic structure source database by the Taiwan Earthquake Model (TEM) project for seismic hazard analysis of Taiwan. TAO 31(4):469-478, doi:10.3319/TAO.2020.06.08.01, Table 1 (pp. 471-473). mw_min/mw_max = smallest/largest of the Mw (W&C) and Mw (Y&M) columns over the structure's rows (including the '-1' alternative rows).",
+  "p50": "TEM 2020 website, 'Future 50-year probability of each seismogenic structure' figure, https://tem.tw/TEM2020/img/model/TEM_seismo_ft_prob_indiv.jpg (on https://tem.tw/TEM2020/TEM_fault_prob.html), read 2026-11-26. mw_fig = the single Mw printed next to each structure on that figure.",
+  "note": "Per Chuang & Shyu (2025, Sinotech Engineering 166, p.1) and the TEM website, the max/min of TEM parameters are extreme values, not standard deviations."
+ },
+ "structures": [
+  {
+   "no": 1,
+   "zh": "山腳斷層",
+   "en": "Shanchiao fault",
+   "type": "N",
+   "mw_min": 7.01,
+   "mw_max": 7.03,
+   "p50": "6%",
+   "mw_fig": "7.0"
+  },
+  {
+   "no": 2,
+   "zh": "雙連坡構造",
+   "en": "Shuanglienpo structure",
+   "type": "R",
+   "mw_min": 6.35,
+   "mw_max": 6.44,
+   "p50": "1%",
+   "mw_fig": "6.2"
+  },
+  {
+   "no": 3,
+   "zh": "楊梅構造",
+   "en": "Yangmei structure",
+   "type": "R",
+   "mw_min": 5.88,
+   "mw_max": 6.03,
+   "p50": "1%",
+   "mw_fig": "6.0"
+  },
+  {
+   "no": 4,
+   "zh": "湖口斷層",
+   "en": "Hukou fault",
+   "type": "R",
+   "mw_min": 6.71,
+   "mw_max": 6.77,
+   "p50": "2%",
+   "mw_fig": "6.8"
+  },
+  {
+   "no": 5,
+   "zh": "鳳山溪走向滑移構造",
+   "en": "Fengshan River strike-slip structure",
+   "type": "SS",
+   "mw_min": 6.63,
+   "mw_max": 6.82,
+   "p50": "15%",
+   "mw_fig": "6.7"
+  },
+  {
+   "no": 6,
+   "zh": "新竹斷層",
+   "en": "Hsinchu fault",
+   "type": "R",
+   "mw_min": 6.31,
+   "mw_max": 6.41,
+   "p50": "2%",
+   "mw_fig": "6.4"
+  },
+  {
+   "no": 7,
+   "zh": "新城斷層",
+   "en": "Hsincheng fault",
+   "type": "R",
+   "mw_min": 6.86,
+   "mw_max": 7.06,
+   "p50": "4%",
+   "mw_fig": "6.9"
+  },
+  {
+   "no": 8,
+   "zh": "新竹前緣構造",
+   "en": "Hsinchu frontal structure",
+   "type": "R",
+   "mw_min": 6.38,
+   "mw_max": 6.48,
+   "p50": "1%",
+   "mw_fig": "6.5"
+  },
+  {
+   "no": 9,
+   "zh": "斗煥坪構造",
+   "en": "Touhuanping structure",
+   "type": "SS",
+   "mw_min": 6.49,
+   "mw_max": 6.54,
+   "p50": "<1%",
+   "mw_fig": "6.5"
+  },
+  {
+   "no": 10,
+   "zh": "苗栗前緣構造",
+   "en": "Miaoli frontal structure",
+   "type": "R",
+   "mw_min": 6.67,
+   "mw_max": 6.73,
+   "p50": "4%",
+   "mw_fig": "6.8"
+  },
+  {
+   "no": 11,
+   "zh": "銅鑼構造",
+   "en": "Tunglo structure",
+   "type": "R",
+   "mw_min": 6.04,
+   "mw_max": 6.17,
+   "p50": "4%",
+   "mw_fig": "6.2"
+  },
+  {
+   "no": 12,
+   "zh": "東部苗栗構造",
+   "en": "East Miaoli structure",
+   "type": "R",
+   "mw_min": 6.06,
+   "mw_max": 6.19,
+   "p50": "6%",
+   "mw_fig": "6.2"
+  },
+  {
+   "no": 13,
+   "zh": "獅潭斷層",
+   "en": "Shihtan fault",
+   "type": "R",
+   "mw_min": 6.54,
+   "mw_max": 6.85,
+   "p50": "<1%",
+   "mw_fig": "6.6"
+  },
+  {
+   "no": 14,
+   "zh": "三義斷層",
+   "en": "Sanyi fault",
+   "type": "R",
+   "mw_min": 7.02,
+   "mw_max": 7.04,
+   "p50": "3%",
+   "mw_fig": "7.0"
+  },
+  {
+   "no": 15,
+   "zh": "屯子腳斷層",
+   "en": "Tuntzuchiao fault",
+   "type": "SS",
+   "mw_min": 6.6,
+   "mw_max": 6.87,
+   "p50": "<1%",
+   "mw_fig": "6.6"
+  },
+  {
+   "no": 16,
+   "zh": "彰化斷層",
+   "en": "Changhua fault",
+   "type": "R",
+   "mw_min": 7.57,
+   "mw_max": 7.77,
+   "p50": "5%",
+   "mw_fig": "7.6"
+  },
+  {
+   "no": 17,
+   "zh": "車籠埔斷層",
+   "en": "Chelungpu fault",
+   "type": "R",
+   "mw_min": 7.6,
+   "mw_max": 7.81,
+   "p50": "<1%",
+   "mw_fig": "7.6"
+  },
+  {
+   "no": 18,
+   "zh": "大茅埔-雙冬斷層",
+   "en": "Tamaopu - Shuangtung fault",
+   "type": "R",
+   "mw_min": 6.92,
+   "mw_max": 6.96,
+   "p50": "4%",
+   "mw_fig": "7.0"
+  },
+  {
+   "no": 19,
+   "zh": "九芎坑斷層",
+   "en": "Chiuchiungkeng fault",
+   "type": "R",
+   "mw_min": 6.83,
+   "mw_max": 6.95,
+   "p50": "16%",
+   "mw_fig": "7.0"
+  },
+  {
+   "no": 20,
+   "zh": "梅山斷層",
+   "en": "Meishan fault",
+   "type": "SS",
+   "mw_min": 6.4,
+   "mw_max": 6.6,
+   "p50": "<1%",
+   "mw_fig": "6.6"
+  },
+  {
+   "no": 21,
+   "zh": "嘉義前緣構造",
+   "en": "Chiayi frontal structure",
+   "type": "R",
+   "mw_min": 7.21,
+   "mw_max": 7.24,
+   "p50": "2%",
+   "mw_fig": "7.2"
+  },
+  {
+   "no": 22,
+   "zh": "木屐寮-六甲斷層",
+   "en": "Muchiliao - Liuchia fault",
+   "type": "R",
+   "mw_min": 6.8,
+   "mw_max": 6.85,
+   "p50": "35%",
+   "mw_fig": "6.9"
+  },
+  {
+   "no": 23,
+   "zh": "中洲構造",
+   "en": "Chungchou structure",
+   "type": "R",
+   "mw_min": 6.93,
+   "mw_max": 6.97,
+   "p50": "39%",
+   "mw_fig": "6.9"
+  },
+  {
+   "no": 24,
+   "zh": "新化斷層",
+   "en": "Hsinhua fault",
+   "type": "SS",
+   "mw_min": 6.22,
+   "mw_max": 6.38,
+   "p50": "10%",
+   "mw_fig": "6.4"
+  },
+  {
+   "no": 25,
+   "zh": "後甲里斷層",
+   "en": "Houchiali fault",
+   "type": "R",
+   "mw_min": 5.82,
+   "mw_max": 5.97,
+   "p50": "<1%",
+   "mw_fig": "6.1"
+  },
+  {
+   "no": 26,
+   "zh": "旗山斷層",
+   "en": "Chishan fault",
+   "type": "SS/R",
+   "mw_min": 6.65,
+   "mw_max": 6.78,
+   "p50": "6%",
+   "mw_fig": "6.7"
+  },
+  {
+   "no": 27,
+   "zh": "小崗山斷層",
+   "en": "Hsiaokangshan fault",
+   "type": "R",
+   "mw_min": 6.19,
+   "mw_max": 6.3,
+   "p50": "11%",
+   "mw_fig": "6.3"
+  },
+  {
+   "no": 28,
+   "zh": "高屏溪構造",
+   "en": "Kaoping River structure",
+   "type": "SS/R",
+   "mw_min": 6.63,
+   "mw_max": 6.88,
+   "p50": "2%",
+   "mw_fig": "6.7"
+  },
+  {
+   "no": 29,
+   "zh": "潮州斷層",
+   "en": "Chaochou fault",
+   "type": "SS/R",
+   "mw_min": 7.06,
+   "mw_max": 7.27,
+   "p50": "1%",
+   "mw_fig": "7.1"
+  },
+  {
+   "no": 30,
+   "zh": "恆春斷層",
+   "en": "Hengchun fault",
+   "type": "SS/R",
+   "mw_min": 6.82,
+   "mw_max": 7.08,
+   "p50": "10%",
+   "mw_fig": "6.9"
+  },
+  {
+   "no": 31,
+   "zh": "恆春離岸構造",
+   "en": "Hengchun offshore structure",
+   "type": "R",
+   "mw_min": 6.31,
+   "mw_max": 6.41,
+   "p50": "19%",
+   "mw_fig": "6.3"
+  },
+  {
+   "no": 32,
+   "zh": "米崙斷層",
+   "en": "Milun fault",
+   "type": "SS/R",
+   "mw_min": 6.53,
+   "mw_max": 6.56,
+   "p50": "88%",
+   "mw_fig": "6.6"
+  },
+  {
+   "no": 33,
+   "zh": "花東縱谷斷層",
+   "en": "Longitudinal Valley fault",
+   "type": "R/SS",
+   "mw_min": 7.52,
+   "mw_max": 7.7,
+   "p50": "28%",
+   "mw_fig": "7.0-7.5"
+  },
+  {
+   "no": 34,
+   "zh": "中央山脈構造",
+   "en": "Central Range structure",
+   "type": "R",
+   "mw_min": 7.38,
+   "mw_max": 7.49,
+   "p50": "17%",
+   "mw_fig": "7.4"
+  },
+  {
+   "no": 35,
+   "zh": "鹿野斷層",
+   "en": "Luyeh fault",
+   "type": "R",
+   "mw_min": 6.13,
+   "mw_max": 6.24,
+   "p50": "<1%",
+   "mw_fig": "6.2"
+  },
+  {
+   "no": 36,
+   "zh": "太麻里海岸線構造",
+   "en": "Taimali coastline structure",
+   "type": "R/SS",
+   "mw_min": 6.67,
+   "mw_max": 6.87,
+   "p50": "28%",
+   "mw_fig": "6.7"
+  },
+  {
+   "no": 37,
+   "zh": "北宜蘭構造",
+   "en": "Northern Ilan structure",
+   "type": "N",
+   "mw_min": 6.9,
+   "mw_max": 7.32,
+   "p50": "13%",
+   "mw_fig": "6.9"
+  },
+  {
+   "no": 38,
+   "zh": "南宜蘭構造",
+   "en": "Southern Ilan structure",
+   "type": "N",
+   "mw_min": 6.43,
+   "mw_max": 6.6,
+   "p50": "34%",
+   "mw_fig": "6.4"
+  },
+  {
+   "no": 39,
+   "zh": "初鄉斷層",
+   "en": "Chushiang structure",
+   "type": "R/SS",
+   "mw_min": 5.86,
+   "mw_max": 6.0,
+   "p50": "37%",
+   "mw_fig": "6.0"
+  },
+  {
+   "no": 40,
+   "zh": "古坑構造",
+   "en": "Gukeng structure",
+   "type": "SS",
+   "mw_min": 6.04,
+   "mw_max": 6.07,
+   "p50": "9%",
+   "mw_fig": "6.1"
+  },
+  {
+   "no": 41,
+   "zh": "台南前緣構造",
+   "en": "Tainan frontal structure",
+   "type": "R",
+   "mw_min": 7.14,
+   "mw_max": 7.14,
+   "p50": "1%",
+   "mw_fig": "7.2"
+  },
+  {
+   "no": 42,
+   "zh": "龍船構造",
+   "en": "Longchuan structure",
+   "type": "R",
+   "mw_min": 6.51,
+   "mw_max": 6.58,
+   "p50": "9%",
+   "mw_fig": "6.6"
+  },
+  {
+   "no": 43,
+   "zh": "右昌構造",
+   "en": "Youchang sturcture",
+   "type": "R/SS",
+   "mw_min": 6.31,
+   "mw_max": 6.41,
+   "p50": "9%",
+   "mw_fig": "6.4"
+  },
+  {
+   "no": 44,
+   "zh": "鳳山丘陵前緣構造",
+   "en": "Fengshan Hills frontal structure",
+   "type": "R",
+   "mw_min": 6.76,
+   "mw_max": 6.87,
+   "p50": "4%",
+   "mw_fig": "6.8"
+  },
+  {
+   "no": 45,
+   "zh": "鳳山構造",
+   "en": "Fengshan structure",
+   "type": "SS/R",
+   "mw_min": 6.4,
+   "mw_max": 6.5,
+   "p50": null,
+   "mw_fig": null
+  }
+ ]
+}

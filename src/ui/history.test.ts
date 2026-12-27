@@ -42,11 +42,11 @@ describe("歷史回放頁", () => {
 
 describe("回放中", () => {
   it("提示列寫明「不是現在」並可以回到現在；沒在回放就沒有", () => {
-    const bar = historyBanner(state(true));
+    const bar = historyBanner(state(true), false);
     expect(bar).toContain("不是現在");
     expect(bar).toContain('data-act="history-exit"');
     expect(bar).not.toContain("<img");
-    expect(historyBanner(state(false))).toBe("");
+    expect(historyBanner(state(false), false)).toBe("");
   });
 
   it("首頁顯示回放的時間點、沒有分享按鈕；地震列表換成回放時間點之前的", () => {

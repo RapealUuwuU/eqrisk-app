@@ -248,7 +248,7 @@ export function timeTrendText(rShort: number, rLong: number): string {
   if (rShort >= 1.5 && rShort > rLong * 1.2)
     return "目前「現在」在短時間內比平常高、時間拉長後倍數變小：近期活動（餘震）會隨時間衰減，長期就回到背景。";
   if (rShort < 1 && rLong < 1)
-    return "目前這裡「現在」不管多長的時間都低於「平常」：最近附近沒有特別的地震活動。「平常」是包含過去餘震期的長期平均，所以平靜時比它低是正常的，不代表比較安全。附近一旦有地震，短時間的倍數會先升高，之後再慢慢回到背景。";
+    return "目前這裡「現在」不管多長的時間都低於「平常」：最近附近沒有特別的地震活動。「平常」＝只有背景的模型：空間分布用長期平均，總量用近 730 天滾動校準（約等於近兩年同長度窗的平均水準），包含過去餘震期，所以平靜時比它低是正常的，不代表比較安全。附近一旦有地震，短時間的倍數會先升高，之後再慢慢回到背景。";
   return "目前「現在」和「平常」差不多。附近一旦有地震，短時間的倍數會先升高，之後再慢慢回到背景。";
 }
 
@@ -306,7 +306,7 @@ P(範圍)     = 1 − exp(−N(範圍))                卜瓦松：至少一次<
   </div></details>
   <details class="fold"><summary>資料狀態</summary><div class="fold-body">
     <p>正式目錄到 ${twTime(f.data_status.catalog_end)}；之後 ${esc(String(f.data_status.gap_days))} 天用 ${esc(f.data_status.sources.join("、"))} 暫時補了 ${esc(String(f.data_status.n_provisional))} 筆。</p>
-    <p>缺口評估（現在的總數可能低估最多）：${Object.entries(f.data_status.undercount_by_horizon).map(([k, v]) => `${tl(+k)} ${Math.round(v * 100)}%`).join("、")}</p>
+    <p>缺口評估（現在的總數可能低估最多）：${Object.entries(f.data_status.undercount_by_horizon).sort((a, b) => +a[0] - +b[0]).map(([k, v]) => `${tl(+k)} ${Math.round(v * 100)}%`).join("、")}</p>
   </div></details>`;
 }
 
@@ -378,7 +378,7 @@ function viewMore(s: State) {
         <li><a href="https://www.j-shis.bosai.go.jp/" target="_blank" rel="noopener">J-SHIS 日本地震危害評估（呈現方式參考）</a></li>
         <li><a href="https://exptech.dev/" target="_blank" rel="noopener">DPIP 災害天氣與地震速報（ExpTech）</a></li>
         <li><a href="https://eq-simulator.exptech.com.tw/" target="_blank" rel="noopener">ExpTech Studio 地震模擬器</a></li>
-        <li><a href="https://azazelowo.github.io/i-can-predict-quakes/" target="_blank" rel="noopener">我也會地震預測（矇中機率計算）</a></li>
+        <li><a href="https://i-can-predict-quakes.i-can-predict-quakes.workers.dev/" target="_blank" rel="noopener">我也會地震預測（矇中機率計算）</a></li>
       </ul></div>
   </div>`;
 }

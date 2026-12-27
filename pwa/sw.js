@@ -23,7 +23,7 @@ const NAV_TIMEOUT_MS = 4000;
 // 會讓「預存的檔案」和「頁面實際發出的請求」對不上，同一個檔案被抓兩次、存兩份。
 const MATCH = { ignoreVary: true };
 
-const scope = self.registration.scope; // 例：https://azazelowo.github.io/earthquake-risk-app/
+const scope = self.registration.scope; // 例：https://eqrisk-app.pages.dev/
 const shellUrl = new URL("index.html", scope).href;
 const hashedPath = new URL("assets/", scope).pathname; // Vite 輸出的檔名帶雜湊的資料夾
 

@@ -1,5 +1,6 @@
-// 前端資料格式（feed.json）。破專題 repo 每 15 分鐘由 GitHub Actions 產生；雛型階段由 mock.ts 產生同格式的假資料。
-// 設計原則：後端只給「每格、每個時間長度在 M≥m_ref 的期望數」，規模換算與範圍加總在手機上算（很輕）。
+// 前端資料格式（Feed）。手機用 base_model.json（靜態模型）＋ Worker 的暫時地震在本機算出（src/data/model.ts）；
+// 歷史回放的檔案（public/history/）也是這個格式，由破專題 app/export_history.py 產生；mock.ts 產生同格式的假資料。
+// 規模換算與範圍加總在 src/core/hazard.ts。
 
 export interface Feed {
   version: 1;
@@ -32,6 +33,8 @@ export interface DataStatus {
   sources: string[];
   /** 缺口評估：暫時資料小地震不完整 → 總數可能低估的比例（0.13＝最多低估約 13%），依時間長度 */
   undercount_by_horizon: Record<string, number>;
+  /** 資料來源的提醒（例：USGS 已 3 小時沒有更新成功、暫時資料取不到）；舊 feed 沒有這欄 */
+  warnings?: string[];
 }
 
 export interface RecentEvent {

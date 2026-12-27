@@ -15,8 +15,11 @@ import { levelOf, pct, odds, ratioText, twTime, twFull, ago, esc, distText, LEVE
 import { COARSE_M, coordText, epicenterText, loadedTowns } from "../geo/towns";
 import { pwa } from "../pwa";
 import { conditionNotes } from "./info";
+import { contribCard } from "./contrib";
+import { intensityCard, intensityRankCard } from "./intensity";
 
-const ICP_URL = "https://azazelowo.github.io/i-can-predict-quakes/";
+// 「我也會地震預測」：GitHub 帳號停權後改用 Cloudflare 的網址（Workers 靜態資產）
+const ICP_URL = "https://i-can-predict-quakes.i-can-predict-quakes.workers.dev/";
 const SIM_URL = "https://eq-simulator.exptech.com.tw/";
 
 export function condText(c: Cond) {
@@ -43,7 +46,13 @@ function scenario(s: State, label: string, c: Partial<Cond>, all = false) {
 function locButton(s: State): string {
   let main = esc(s.place.label), sub = esc(s.place.detail ?? ""), subCls = "";
   if (s.locate === "pending") (main = "定位中…"), (sub = "");
-  else if (s.locate === "denied") (sub = "無法定位，暫用這個位置"), (subCls = "warn-text");
+  else if (s.locate === "denied") {
+    subCls = "warn-text";
+    if (s.locateError === "permission") sub = "定位權限被封鎖。可到瀏覽器設定允許，或下方點縣市手動選位置。";
+    else if (s.locateError === "unavailable") sub = "無法取得定位資訊。請下方點縣市手動選位置。";
+    else if (s.locateError === "timeout") sub = "定位逾時。請再按一次「使用目前位置」，或下方點縣市手動選位置。";
+    else sub = "定位失敗。請下方點縣市手動選位置。";
+  }
   return `
     <button class="loc" data-act="pick-place" aria-label="換位置">
       <svg viewBox="0 0 24 24" class="ico"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
@@ -122,7 +131,7 @@ export function rankCard(f: Feed): string {
   const rank = nationalRank(f);
   const head = `<div class="rk-head"><b>全台排行：和平常比，倍數最高的地方</b></div>`;
   const cap = `各縣市周圍 ${RANK_RADIUS_KM} 公里，只列現在機率 ${MIN_P_TEXT} 以上的組合，每個縣市取倍數最高的一組`;
-  const foot = `<p class="rk-foot">統計機率，不是地震預報。點一項就換成那個地點和條件。</p>`;
+  const foot = `<p class="rk-foot">統計機率，不是地震預報。點一項就換成那個地點和條件。金門、連江在模型網格（北緯 21–26°、東經 119–123°）外，不列入排行。</p>`;
   if (!rank.length)
     return `<section class="card rank">${head}<p class="rk-flat">目前沒有任何縣市的機率達到 ${MIN_P_TEXT}，無法排行。</p>${foot}</section>`;
   const rows = rank.map((h, i) =>
@@ -276,8 +285,12 @@ export function renderPublic(s: State, opt: { installHint: boolean; shared?: "" 
       ? `<span class="dot hist"></span>回放的時間點：${twFull(f.issued_at)}・<a href="#/history">換時間點</a>`
       : `<span class="dot"></span>${twTime(f.issued_at)} 更新（${ago(f.issued_at)}）・<a href="#/info">資料說明${nNotes ? `（${nNotes} 則提醒）` : ""}</a>・<button type="button" class="linkbtn" data-act="share">分享</button>${dataAgeLine(f)}`}
   </p>
+  ${a.covered ? contribCard(s, a.ratio) : ""}
+  ${a.covered ? intensityCard(s) : ""}
   ${aftershockCard(f, s.history ? Date.parse(f.issued_at) : undefined)}
   ${rankCard(f)}
+  ${intensityRankCard(s)}
+  <a class="card logcta" href="#/log"><b>事後對答案</b><span>每一次地震發生前，模型有沒有提前看出來？和亂猜比一比 →</span></a>
 
   <details class="fold">
     <summary>這個數字是什麼意思？</summary>

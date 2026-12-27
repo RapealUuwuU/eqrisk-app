@@ -1,0 +1,11 @@
+{
+  "appId": "tw.eqrisk.app",
+  "appName": "臺灣地震風險評估",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

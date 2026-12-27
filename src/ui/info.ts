@@ -9,8 +9,18 @@ import { disclaimerPoints } from "./disclaimer";
 import { BASEMAPS, cartoKey, hasOwnCartoKey } from "./basemaps";
 import { TOWN_TOLERANCE_M } from "../geo/towns";
 
-const REPO_URL = "https://github.com/Azazelowo/earthquake-risk-app";
-const MODEL_REPO_URL = "https://github.com/Azazelowo/earthquake-risk-project";
+
+/** 暫時資料從哪裡來、手機計算花多久（只有剛下載並算好的資料才有）；歷史回放與假資料不顯示 */
+function feedSourceRows(s: State): string {
+  const st = s.feedStatus;
+  if (s.history || s.feed.mock || !st) return "";
+  const origin = st.origin === "network" ? `Cloudflare（${esc(st.via ?? "主要")}網址）${st.error ? `；${esc(st.error)}` : ""}`
+    : st.origin === "cache" ? `沒有連上，顯示上次取得的資料${st.error ? `（${esc(st.error)}）` : ""}`
+    : st.origin === "base" ? `取不到，只用正式目錄計算${st.error ? `（${esc(st.error)}）` : ""}`
+    : "—";
+  const ms = typeof st.computeMs === "number" ? `${st.computeMs < 10 ? st.computeMs.toFixed(1) : Math.round(st.computeMs)} 毫秒（在這支手機上算 ${s.feed.cells.lat.length} 格 × ${s.feed.horizons_days.length} 個時間長度）` : "—";
+  return `<tr><th>暫時地震資料</th><td>${origin}</td></tr><tr><th>手機計算耗時</th><td>${ms}</td></tr>`;
+}
 
 /** 「目前這組條件」的提醒：首頁不顯示，集中在這裡 */
 export function conditionNotes(s: State): string[] {
@@ -23,12 +33,15 @@ export function conditionNotes(s: State): string[] {
   if (c.radiusKm < f.grid.deg * 111) notes.push(`範圍比模型的一格（約 ${Math.round(f.grid.deg * 111)} km）還小：是把那一格的機率依面積比例分配，不代表模型能分辨這麼細。`);
   const under = undercountAt(f, c.T);
   if (under) notes.push(`最近 ${esc(String(f.data_status.gap_days))} 天是暫時資料（小地震不完整），「現在」的機率可能低估最多約 ${Math.round(under * 100)}%。`);
+  // 資料來源的提醒（例：某個來源太久沒有更新成功）：和條件無關，但會影響每一個數字
+  for (const w of f.data_status.warnings ?? []) notes.push(w);
   return notes;
 }
 
 function installSection(): string {
   let body: string;
-  if (pwa.standalone) body = `<p>已經安裝，現在就是以 APP 的方式開啟。</p>`;
+  if (pwa.native) body = `<p>這是 Android APP（APK）版，資料與計算和網頁版相同。程式要更新時，請安裝新版的 APK；地震資料不用重裝，APP 開著時每 5 分鐘自動更新。</p>`;
+  else if (pwa.standalone) body = `<p>已經安裝，現在就是以 APP 的方式開啟。</p>`;
   else if (pwa.canInstall) body = `<p>可以把這個網頁安裝成手機上的 APP：從主畫面直接開、沒網路時也能看到上次的資料。</p><button class="btn primary" data-act="install">安裝 APP</button>`;
   else if (pwa.ios) body = `<p><b>iPhone／iPad：</b>用 Safari 開啟這個網頁，點下方的「分享」按鈕，再選「加入主畫面」。</p>`;
   else body = `<p><b>Android（Chrome）：</b>點右上角選單「⋮」，選「安裝應用程式」或「加到主畫面」。<br><b>iPhone：</b>用 Safari 開啟，點「分享」→「加入主畫面」。</p>`;
@@ -43,7 +56,7 @@ function installSection(): string {
     <tr><th>版本</th><td>${esc(version)}</td></tr>
   </table>
   <div class="row">
-    ${pwa.updateWaiting ? `<button class="btn primary" data-act="apply-update">套用新版並重新載入</button>` : `<button class="btn" data-act="check-update">檢查更新</button>`}
+    ${pwa.native ? "" : pwa.updateWaiting ? `<button class="btn primary" data-act="apply-update">套用新版並重新載入</button>` : `<button class="btn" data-act="check-update">檢查更新</button>`}
     <span class="muted small" role="status">${esc(pwa.updateNote)}</span>
   </div>`;
 }
@@ -53,7 +66,7 @@ function cartoSection(): string {
   const status = own ? "這支裝置已儲存金鑰。" : any ? "目前使用網站內建的金鑰。" : "尚未設定金鑰，CARTO 底圖無法選用。";
   return `
   <p>CARTO 底圖（Voyager、Positron、Dark Matter）自 2026 年 9 月起需要金鑰。金鑰<b>只存在這支裝置</b>，不會上傳，也不在這個網站的原始碼裡。</p>
-  <p class="muted small">提醒：CARTO 的金鑰是放在圖磚網址裡使用的，建議到 CARTO 後台把金鑰限制成只能用在 <code>azazelowo.github.io</code>。免費金鑰申請：<a href="https://www.carto.com/basemaps/apikey/" target="_blank" rel="noopener">carto.com/basemaps/apikey</a></p>
+  <p class="muted small">提醒：CARTO 的金鑰是放在圖磚網址裡使用的，建議到 CARTO 後台把金鑰限制成只能用在這個網站的網域（例如 <code>eqrisk-app.pages.dev</code>）。免費金鑰申請：<a href="https://www.carto.com/basemaps/apikey/" target="_blank" rel="noopener">carto.com/basemaps/apikey</a></p>
   <div class="row">
     <input class="inp" id="carto-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 CARTO 金鑰" aria-label="CARTO 金鑰">
     <button class="btn primary" data-act="save-carto">儲存</button>
@@ -69,12 +82,12 @@ function sourcesSection(s: State): string {
     .map(([id, name]) => `<li><b>${name}</b>：${BASEMAPS.find((b) => b.id === id)!.attribution}</li>`)
     .join("");
   return `
-  <p><b>模型與地震資料</b>：${s.feed.mock ? "目前是假資料。接上真資料後的來源為" : "來源為"}中央氣象署地震目錄與有感地震報告、美國地質調查所（USGS）。模型程式在 <a href="${MODEL_REPO_URL}" target="_blank" rel="noopener">earthquake-risk-project</a>。</p>
+  <p><b>模型與地震資料</b>：${s.feed.mock ? "目前是假資料。接上真資料後的來源為" : "來源為"}中央氣象署地震目錄與有感地震報告、美國地質調查所（USGS）。模型程式在專題的 earthquake-risk-project；最新的地震清單由 Cloudflare 上的小程式每 5 分鐘抓取，機率在這支手機上計算。</p>
   <p><b>行政區界線</b>：內政部國土測繪中心 2025「鄉鎮市區界線(TWD97經緯度)」1140318 版，本 APP 已做簡化處理。此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：<a href="https://data.gov.tw/license" target="_blank" rel="noopener">https://data.gov.tw/license</a></p>
   <p><b>地圖底圖</b>（依你選的底圖向對方的伺服器取得，各自的授權如下）：</p>
   <ul class="refs">${maps}</ul>
   <p><b>外部連結</b>：ExpTech Studio 地震模擬器只提供連結，資料與畫面屬於原作者。</p>
-  <p><b>本 APP 原始碼</b>：<a href="${REPO_URL}" target="_blank" rel="noopener">earthquake-risk-app</a></p>`;
+  <p><b>本 APP 原始碼</b>：專題的 earthquake-risk-app。</p>`;
 }
 
 /** notifyHtml：通知設定卡（src/ui/notify.ts）；由 main.ts 傳進來，這裡只負責放在頁面上 */
@@ -148,7 +161,8 @@ export function renderInfo(s: State, backHref: string, notifyHtml = ""): string 
         <tr><th>模型發布時間</th><td>${twTime(f.issued_at)}（${ago(f.issued_at)}）</td></tr>
         <tr><th>正式目錄到</th><td>${twTime(ds.catalog_end)}</td></tr>
         <tr><th>之後的暫時資料</th><td>${esc(String(ds.gap_days))} 天、${esc(String(ds.n_provisional))} 筆（${esc(ds.sources.join("、"))}）</td></tr>
-        <tr><th>可能低估</th><td>${Object.entries(ds.undercount_by_horizon).map(([k, v]) => `${timeLabel(+k)} 最多約 ${Math.round(v * 100)}%`).join("、") || "—"}</td></tr>
+        <tr><th>可能低估</th><td>${Object.entries(ds.undercount_by_horizon).sort((a, b) => +a[0] - +b[0]).map(([k, v]) => `${timeLabel(+k)} 最多約 ${Math.round(v * 100)}%`).join("、") || "—"}</td></tr>
+        ${feedSourceRows(s)}
         <tr><th>模型範圍</th><td>北緯 ${f.grid.lat_min}–${f.grid.lat_max}°、東經 ${f.grid.lon_min}–${f.grid.lon_max}°，每格 ${f.grid.deg}°（約 ${Math.round(f.grid.deg * 111)} km）</td></tr>
       </table>
     </section>

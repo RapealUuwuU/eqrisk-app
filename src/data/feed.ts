@@ -1,28 +1,35 @@
-// 讀取真資料 feed.json：下載 → 驗證 → 存一份在本機；失敗時依序退回「上次成功的資料」、「示意用假資料」。
+// 取得最新的 Feed：下載暫時地震資料（Cloudflare Worker，失敗就換備援網址）→ 在手機上算出每格期望數
+// （src/data/model.ts）→ 驗證 → 存一份在本機。失敗時依序退回「上次成功的資料」、「只用正式目錄算」、「示意用假資料」。
 //
-// 為什麼要在執行時驗證：TypeScript 的型別只在編譯時檢查。feed.json 是外部檔案（每 15 分鐘由破專題的
-// GitHub Actions 產生），欄位缺少或型別錯誤時，畫面會在任意位置丟出例外；字串欄位若被塞進 HTML，
-// 還可能變成 XSS。所以載入時先把整份資料檢查一遍，不合格就不用（審查 H1、H2）。
+// 為什麼要在執行時驗證：TypeScript 的型別只在編譯時檢查。暫時資料與模型檔都是外部檔案，欄位缺少或型別錯誤時，
+// 畫面會在任意位置丟出例外；字串欄位若被塞進 HTML，還可能變成 XSS。所以載入時先檢查一遍，不合格就不用（審查 H1、H2）。
 import type { BacktestRow, DataStatus, Feed, RecentEvent } from "./schema";
 import { makeMockFeed } from "./mock";
+import { buildFeed, ModelError, validateEventsDoc, validateModel, type BaseModel, type Built } from "./model";
+import type { HazardInput } from "../core/etas";
+import type { EventsDoc } from "../core/events";
+import { EVENTS_URLS, MODEL_URL } from "./endpoints";
 
-/** 破專題的 hourly-feed 工作流程把 feed.json 推到 feed 分支；可用 VITE_FEED_URL 換成其他位置 */
-export const FEED_URL: string =
-  import.meta.env.VITE_FEED_URL || "https://raw.githubusercontent.com/Azazelowo/earthquake-risk-project/feed/feed.json";
 const CACHE_KEY = "eqrisk.feed";
 const FETCH_TIMEOUT_MS = 10_000;
-/** 超過這麼久沒更新就標成「已過期」：每 15 分鐘更新，但 GitHub 排程常延遲，留約三次失敗的餘裕 */
+/** 超過這麼久沒更新就標成「已過期」：Worker 每 5 分鐘輪流抓一個來源（每個來源 15 分鐘一次），留約三次失敗的餘裕 */
 export const STALE_HOURS = 1;
 
-export type FeedOrigin = "network" | "cache" | "mock";
+/** network＝剛下載並算好；cache＝上次成功的資料；base＝暫時資料取不到，只用正式目錄算；mock＝假資料 */
+export type FeedOrigin = "network" | "cache" | "base" | "mock";
 export interface LoadedFeed {
   feed: Feed;
   origin: FeedOrigin;
-  /** 無法取得最新資料的原因（給 ⓘ 頁顯示）；成功時為 null */
+  /** 無法取得最新資料的原因（給 ⓘ 頁顯示）；成功時為 null（主要網址失敗、備援成功時寫主要網址的原因） */
   error: string | null;
+  /** 這次在手機上計算花的時間（毫秒）；沒有計算時為 null */
+  computeMs: number | null;
+  /** 暫時資料是從哪個網址取得的（"主要"、"備援"）；沒有取得時為 null */
+  via: string | null;
 }
 
 export class FeedError extends Error {}
+class HttpError extends Error {}
 
 const SOURCES: readonly RecentEvent["source"][] = ["GDMS", "CWA", "USGS"];
 const fail = (msg: string): never => {
@@ -83,6 +90,10 @@ export function validateFeed(raw: unknown): Feed {
       Object.entries(under).map(([k, v]) => [isNum(+k) ? k : fail(`undercount 的鍵 ${k} 不是數字`), num(v, `undercount[${k}]`, 0, 1)]),
     ),
   };
+  // 資料來源的提醒（手機端計算時產生；舊 feed、歷史回放沒有）。只當純文字顯示，限制長度與筆數
+  if (ds.warnings !== undefined)
+    data_status.warnings = arr(ds.warnings, "data_status.warnings").slice(0, 12)
+      .map((w, i) => (isStr(w) ? w.slice(0, 300) : fail(`data_status.warnings[${i}] 不是字串`)));
   const recent: RecentEvent[] = arr(f.recent, "recent").map((x, i) => {
     const e = obj(x, `recent[${i}]`);
     const source = SOURCES.find((s) => s === e.source) ?? fail(`recent[${i}].source 不在允許的清單內`);
@@ -131,32 +142,104 @@ function safeStorage(): Storage | null {
   }
 }
 
+async function getJson(fetchFn: typeof fetch, url: string, cache: RequestCache): Promise<unknown> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetchFn(url, { cache, signal: ctrl.signal });
+    if (!res.ok) throw new HttpError(`伺服器回應 HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function reason(e: unknown): string {
+  if (e instanceof FeedError || e instanceof ModelError) return `資料格式錯誤：${e.message}`;
+  if (e instanceof HttpError) return e.message;
+  if (e instanceof SyntaxError) return "資料格式錯誤：不是 JSON";
+  if (e instanceof Error && e.name === "AbortError") return "連線逾時";
+  return "無法連線";
+}
+
+const urlLabel = (k: number) => (k === 0 ? "主要" : k === 1 ? "備援" : `備援 ${k}`);
+
+/** 模型檔（隨網頁部署、由 service worker 預存）只需要載入一次；失敗了下次重試 */
+let modelCache: { url: string; fetchFn: typeof fetch; promise: Promise<BaseModel> } | null = null;
+function loadModel(fetchFn: typeof fetch, url: string): Promise<BaseModel> {
+  if (modelCache && modelCache.url === url && modelCache.fetchFn === fetchFn) return modelCache.promise;
+  const promise = getJson(fetchFn, url, "default").then(validateModel);
+  const entry = { url, fetchFn, promise };
+  modelCache = entry;
+  promise.catch(() => {
+    if (modelCache === entry) modelCache = null;
+  });
+  return promise;
+}
+
 /**
- * 下載最新的 feed。失敗（離線、逾時、格式錯誤）時退回上次成功的資料；連上次的都沒有，才用示意用假資料。
- * fetchFn、storage 可以替換，方便測試。
+ * 最近一次在手機上算 Feed 的輸入（貢獻因子用）。只在 issued_at 和畫面上的 Feed 相同時才能用：
+ * 快取、歷史回放、假資料都沒有輸入，畫面上就不顯示貢獻因子。
+ */
+export let lastHazard: { input: HazardInput; t0us: number; issued_at: string } | null = null;
+
+/** 最近一次手機計算用的模型檔與暫時地震資料（事後對答案要用同一份算新地震） */
+export let lastSources: { model: BaseModel; doc: EventsDoc | null } | null = null;
+
+function remember(built: Built, model: BaseModel, doc: EventsDoc | null): void {
+  lastSources = { model, doc };
+  lastHazard = built.input && built.t0us !== undefined ? { input: built.input, t0us: built.t0us, issued_at: built.feed.issued_at } : null;
+}
+
+/**
+ * 取得最新資料：模型檔＋暫時地震（依序試 urls，一個失敗就換下一個）→ 在手機上算出 Feed。
+ * 都失敗時退回上次成功的資料；連上次的都沒有，就只用正式目錄算（data_status.warnings 寫明近期地震沒有算進去）；
+ * 模型檔也載入不了才用示意用假資料。fetchFn、storage、urls、now 可以替換，方便測試。
  */
 export async function loadFeed(
   fetchFn: typeof fetch = fetch,
   storage: Pick<Storage, "getItem" | "setItem"> | null = safeStorage(),
-  url = FEED_URL,
+  urls: readonly string[] = EVENTS_URLS,
+  modelUrl: string = MODEL_URL,
+  now: () => number = Date.now,
 ): Promise<LoadedFeed> {
-  let error: string;
+  const errors: string[] = [];
+  let model: BaseModel | null = null;
   try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
-    const res = await fetchFn(url, { cache: "no-cache", signal: ctrl.signal }).finally(() => clearTimeout(timer));
-    if (!res.ok) throw new FeedError(`HTTP ${res.status}`);
-    const feed = validateFeed(await res.json());
-    try {
-      storage?.setItem(CACHE_KEY, JSON.stringify(feed));
-    } catch {
-      /* 存不了（無痕模式、空間不足）也沒關係，下次重新下載 */
-    }
-    return { feed, origin: "network", error: null };
+    model = await loadModel(fetchFn, modelUrl);
   } catch (e) {
-    error = e instanceof FeedError ? `資料格式錯誤：${e.message}` : e instanceof Error && e.name === "AbortError" ? "連線逾時" : "無法連線";
+    errors.push(`模型檔：${reason(e)}`);
   }
+  if (model) {
+    for (const [k, url] of urls.entries()) {
+      try {
+        const doc = validateEventsDoc(await getJson(fetchFn, url, "no-cache"));
+        if (!doc.updated_at) throw new FeedError("伺服器還沒有成功抓到任何地震資料");
+        const built = buildFeed(model, doc, now());
+        const feed = validateFeed(built.feed);
+        remember(built, model, doc);
+        try {
+          storage?.setItem(CACHE_KEY, JSON.stringify(feed));
+        } catch {
+          /* 存不了（無痕模式、空間不足）也沒關係，下次重新下載 */
+        }
+        return { feed, origin: "network", error: errors.length ? errors.join("；") : null, computeMs: built.computeMs, via: urlLabel(k) };
+      } catch (e) {
+        errors.push(`${urlLabel(k)}網址：${reason(e)}`);
+      }
+    }
+  }
+  const error = errors.join("；") || "原因不明";
   const cached = cachedFeed(storage);
-  if (cached) return { feed: cached, origin: "cache", error };
-  return { feed: makeMockFeed(), origin: "mock", error };
+  if (cached && !cached.mock) return { feed: cached, origin: "cache", error, computeMs: null, via: null };
+  if (model) {
+    try {
+      const built = buildFeed(model, null, now());
+      remember(built, model, null);
+      return { feed: validateFeed(built.feed), origin: "base", error, computeMs: built.computeMs, via: null };
+    } catch (e) {
+      errors.push(`計算：${reason(e)}`);
+    }
+  }
+  return { feed: makeMockFeed(), origin: "mock", error: errors.join("；"), computeMs: null, via: null };
 }

@@ -9,3 +9,6 @@ dist/
 
 # 本機工具設定
 .claude/
+
+# 打包出的 APK（npm run apk）
+/apk/

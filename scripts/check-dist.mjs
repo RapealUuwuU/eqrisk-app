@@ -72,8 +72,12 @@ if (!problems.length) {
       check(assets.some((a) => /^assets\/.+\.js$/.test(a)), "預存清單沒有 JS");
       check(assets.some((a) => /^assets\/.+\.css$/.test(a)), "預存清單沒有 CSS");
       check(assets.some((a) => /towns\.topo.*\.json$/.test(a)), "預存清單沒有鄉鎮區界線檔（離線時無法判斷鄉鎮區）");
+      check(assets.includes("model/base_model.json"), "預存清單沒有模型檔 model/base_model.json（離線時無法在手機上計算）");
+      check(assets.includes("model/intensity_v0.json"), "預存清單沒有震度模型檔 model/intensity_v0.json（離線時震度圖層無法計算）");
+      check(assets.includes("eq-nav.js"), "預存清單沒有共用導覽列 eq-nav.js（離線時導覽列不會出現）");
       check(!assets.includes("sw.js"), "預存清單不該包含 sw.js 自己");
       check(!assets.some((a) => a.startsWith("history/")), "預存清單不該包含歷史回放的資料（約 2 MB，點開才下載）");
+      check(!assets.some((a) => a.startsWith("faults/")), "預存清單不該包含活動斷層資料（預設關，打開圖層才下載）");
       console.log(`service worker：預存 ${assets.length} 個檔案`);
     }
   }
@@ -87,6 +91,17 @@ if (!problems.length) {
     const ids = (idx.quakes ?? []).flatMap((q) => (q.snapshots ?? []).map((x) => x.id));
     check(ids.length > 0, "歷史回放的清單是空的");
     for (const id of ids) check(existsSync(join(DIST, "history", `${id}.json`)), `歷史回放缺少檔案：history/${id}.json`);
+  }
+
+  // ---------- 活動斷層 ----------
+  const faultsFile = join(DIST, "faults", "faults.json");
+  check(existsSync(faultsFile), "缺少 dist/faults/faults.json（活動斷層圖層；用 node scripts/build-faults.mjs 產生）");
+  if (existsSync(faultsFile)) {
+    const size = readFileSync(faultsFile).length;
+    check(size <= 110 * 1024, `活動斷層資料 ${Math.round(size / 1024)} KB，超過 110 KB（docs/FAULTS.md N-1）`);
+    const fd = JSON.parse(read("faults/faults.json"));
+    check(fd.faults?.length > 0 && fd.lines?.length > 0, "活動斷層資料是空的");
+    check(fd.lines.every((l) => fd.faults[l.f]), "活動斷層的線段指到不存在的斷層");
   }
 
   // ---------- 提醒（不算錯誤） ----------

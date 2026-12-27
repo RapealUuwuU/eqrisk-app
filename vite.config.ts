@@ -29,9 +29,10 @@ function swPlugin(): Plugin {
       };
       walk(outDir);
       // icons/ 只有安裝時由系統讀取，不必預存；sw.js 不能快取自己；
-      // history/ 是歷史回放的資料（十幾份、共約 2 MB），點開才下載（看過的由 runtime 快取留著），不預存
+      // history/ 是歷史回放的資料（148 份、約 20 MB）、verify-log/ 是事後對答案（約 3 MB）、faults/ 是活動斷層圖層（約 50 KB，預設關），
+      // 都是點開才下載（看過的由 runtime 快取留著），不預存
       const assets = files
-        .filter((f) => f !== "sw.js" && !f.startsWith("icons/") && !f.startsWith("history/") && !f.endsWith(".map"))
+        .filter((f) => f !== "sw.js" && !f.startsWith("icons/") && !f.startsWith("history/") && !f.startsWith("verify-log/") && !f.startsWith("faults/") && !f.endsWith(".map"))
         .sort();
       const hash = createHash("sha256");
       for (const f of assets) hash.update(f).update(readFileSync(join(outDir, f)));
@@ -56,7 +57,7 @@ function commitId(): string {
   }
 }
 
-// base 用相對路徑：GitHub Pages 的子路徑（/earthquake-risk-app/）與本機都能直接開
+// base 用相對路徑：Cloudflare Pages、APK（Capacitor，https://localhost/）與本機都能直接開，放在子路徑下也可以
 export default defineConfig({
   base: "./",
   server: { host: true },
@@ -66,7 +67,7 @@ export default defineConfig({
     __BUILD_COMMIT__: JSON.stringify(commitId()),
   },
   test: {
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "worker/**/*.test.ts"],
     environment: "node",
   },
 });
