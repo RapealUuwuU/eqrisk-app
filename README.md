@@ -4,6 +4,12 @@
 
 > **這不是確定性的地震預報**，也不是預警。它給的是統計機率，大部分時間各地都接近平常；模型無法事先指出哪一次地震會是大地震。
 
+**統計機率展示，不是地震預報。**
+
+- 線上連結：<https://eqrisk-app.pages.dev/>
+- 系統分析與設計作業 repo：<https://github.com/RapealUuwuU/eq-risk-app-sad-homework>
+- 本地怎麼跑：`npm install` → `npm run dev`（開發）、`npm run build`（型別檢查＋建置＋檢查）。詳見下方「開發」。
+
 網址：<https://eqrisk-app.pages.dev/>（Cloudflare Pages；部署方式見「部署」）。Android 安裝檔見「Android APP（APK）」。
 
 目前的資料網址：主要 <https://eqrisk-events.i-can-predict-quakes.workers.dev/v1/events.json>（抓取狀態：[`/v1/status.json`](https://eqrisk-events.i-can-predict-quakes.workers.dev/v1/status.json)）、備援 <https://eqrisk-app.pages.dev/v1/events.json>。
@@ -87,7 +93,7 @@ npm run worker:dev   # 本機跑 Worker（wrangler dev；排程用 /__scheduled 
 Cloudflare 帳號由專案擁有者自己註冊（免費方案即可）。以下指令都在本 repo 根目錄執行。
 
 1. 登入（會開瀏覽器，按同意）：`npx wrangler login`
-2. 建立 KV：`npx wrangler kv namespace create EVENTS`，把輸出的 `id` 填進 `worker/wrangler.toml` 與根目錄 `wrangler.toml`（兩個要相同）。
+2. 建立 KV：`npx wrangler kv namespace create EVENTS`。公開 repo 只附範例 `wrangler.example.toml` 與 `worker/wrangler.example.toml`：先複製成 `wrangler.toml`／`worker/wrangler.toml`（這兩個真值檔已列入 `.gitignore`，只留本機），再把輸出的 `id` 填進兩者（要相同）。
 3. 設定 CWA 授權碼（**自己輸入，不要貼給別人**）：`npx wrangler secret put CWA_API_KEY -c worker/wrangler.toml`
 4. 部署 Worker：`npm run worker:deploy`。輸出的網址（`https://eqrisk-events.<你的子網域>.workers.dev`）填進 `src/data/endpoints.ts` 的第一個網址。
 5. 建立 Pages 專案（第一次）：`npx wrangler pages project create eqrisk-app --production-branch main`；名稱被用走時換一個，並同步改 `wrangler.toml` 的 `name` 與 `src/data/endpoints.ts` 的第二個網址。

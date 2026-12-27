@@ -6,9 +6,24 @@ dist/
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+key.properties
+
+# Cloudflare 本機真值設定不進 git；公開版用 wrangler.example.toml（真值只留本機）
+/wrangler.toml
+worker/wrangler.toml
+.wrangler/
+worker/.wrangler/
 
 # 本機工具設定
 .claude/
+.agents/
 
 # 打包出的 APK（npm run apk）
 /apk/

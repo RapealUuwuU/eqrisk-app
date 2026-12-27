@@ -1,0 +1,8 @@
+# Cloudflare Pages 範例設定：複製成 wrangler.toml，把 YOUR_KV_NAMESPACE_ID 換成你自己的 KV id（真值只留本機，不進 git）。
+name = "eqrisk-app"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-11-01"
+
+[[kv_namespaces]]
+binding = "EVENTS"
+id = "YOUR_KV_NAMESPACE_ID"

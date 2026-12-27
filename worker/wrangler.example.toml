@@ -1,0 +1,18 @@
+# Cloudflare Worker 範例設定：複製成 worker/wrangler.toml，把 YOUR_KV_NAMESPACE_ID 換成你自己的 KV id（真值只留本機，不進 git）。
+name = "eqrisk-events"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+CATALOG_END = "2026-11-30T23:24:38.100Z"
+
+[[kv_namespaces]]
+binding = "EVENTS"
+id = "YOUR_KV_NAMESPACE_ID"
+
+[observability]
+enabled = true
