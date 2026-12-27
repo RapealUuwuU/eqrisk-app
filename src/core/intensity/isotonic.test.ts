@@ -1,4 +1,4 @@
-// M1 等張校正：合成係數驗證機制；另驗證 intensity_v0.json 內的 identity 佔位不改變 A_k。
+// M1 等張校正：合成係數驗證機制；另驗證 intensity_v0.json 內的正式校正（m1-isotonic-v2）已接上且機制生效。
 import { describe, expect, it } from "vitest";
 import modelJson from "../../../public/model/intensity_v0.json";
 import { applyIsotonicCorrection, validateIsotonicCorrection, type IsotonicCorrection } from "./isotonic";
@@ -48,21 +48,30 @@ describe("applyIsotonicCorrection", () => {
   });
 });
 
-describe("intensity_v0.json 的 identity 佔位", () => {
-  it("模型檔通過驗證，且校正為零偏移", () => {
+// Muse 2026-12-27 公布正式係數（reports/2026-12-27_muse_M1_isotonic係數.json）；Codex 接線：
+// breakpoints = x_thresholds、offsets = y_thresholds − x_thresholds（isotonic E[obs|pred] 加性 ln-PGA 修正）。
+// 軸語意由資料形狀推斷（y 單調不減、首值=1、值域同 ln PGA），待 Muse 於驗收時確認。未驗收不部署。
+describe("intensity_v0.json 的 M1 v2 正式校正", () => {
+  it("模型檔通過驗證，且為 m1-isotonic-v2 正式係數（192 斷點）", () => {
     const m = validateIntensityModel(modelJson);
     const iso = m.settings.isotonic_correction;
     expect(iso).toBeDefined();
-    expect(iso!.offsets.every((o) => o === 0)).toBe(true);
-    expect(iso!.breakpoints.length).toBe(iso!.offsets.length);
+    expect(iso!.version).toBe("m1-isotonic-v2");
+    expect(iso!.breakpoints.length).toBe(192);
+    expect(iso!.offsets.length).toBe(192);
+    for (let i = 1; i < iso!.breakpoints.length; i++) expect(iso!.breakpoints[i]).toBeGreaterThan(iso!.breakpoints[i - 1]);
+    expect(Math.max(...iso!.offsets.map((o) => Math.abs(o)))).toBeGreaterThan(0);
+    expect(iso!.provenance).toContain("Muse");
   });
-  it("identity 佔位下 A_k 與無校正一致（抽一個地點比對）", () => {
+  it("正式係數接上後 A_k 與無校正不同（機制確實生效）", () => {
     const m = validateIntensityModel(modelJson);
     const A = siteFractions(m, m.cells, 0.2, 0.96, 3.5, 1.4508, 23.99, 121.6, 400);
     const mNo = validateIntensityModel(modelJson);
     delete mNo.settings.isotonic_correction;
     const A0 = siteFractions(mNo, mNo.cells, 0.2, 0.96, 3.5, 1.4508, 23.99, 121.6, 400);
-    for (let k = 0; k < A.length; k++)
-      for (let i = 0; i < A[k].length; i++) expect(A[k][i]).toBe(A0[k][i]);
+    let allEqual = true;
+    for (let k = 0; k < A.length && allEqual; k++)
+      for (let i = 0; i < A[k].length && allEqual; i++) if (A[k][i] !== A0[k][i]) allEqual = false;
+    expect(allEqual).toBe(false);
   });
 });
