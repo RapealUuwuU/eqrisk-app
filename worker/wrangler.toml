@@ -13,7 +13,7 @@ crons = ["*/5 * * * *"]
 [vars]
 # 正式目錄（GDMS）最後一筆的時間。更新 APP 的 public/model/base_model.json（新的正式目錄）之後，
 # 要把這裡改成同一個時間（base_model.json 的 catalog_end），再重新部署 Worker。
-CATALOG_END = "2026-09-30T23:52:27.130Z"
+CATALOG_END = "2026-11-30T23:24:38.100Z"
 
 # 累積的暫時事件。id 由 `npx wrangler kv namespace create EVENTS` 產生（Pages 的 wrangler.toml 也要填同一個）。
 [[kv_namespaces]]
