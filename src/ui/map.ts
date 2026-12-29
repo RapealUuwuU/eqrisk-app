@@ -26,7 +26,9 @@ const pctEdge = (k: number) => {
   const v = 10 ** (P_LOG_MIN + (P_LOG_SPAN * k) / P_STOPS.length) * 100;
   return `${v < 0.01 ? v.toFixed(3) : v < 1 ? v.toFixed(2) : v.toFixed(0)}%`;
 };
-const LV_COLORS = ["#8a96a3", "#e2b93b", "#e8822e", "#d1453b"];
+// 狀態色：與 style.css 深色主題一致（Okabe–Ito 獨立設計；lv3 為 vermillion 提亮版，深底 AA 4.5:1）。
+// 畫布在底圖上繪製、不跟主題切換；選中等亮度的色階，明暗底圖上都還看得出來。
+const LV_COLORS = ["#8a96a3", "#f0e442", "#e69f00", "#e06a10"];
 const lvStop = (logRatio: number) => {
   const r = 10 ** logRatio;
   return r < LEVEL_EDGES[0] ? 0 : r < LEVEL_EDGES[1] ? 1 : r < LEVEL_EDGES[2] ? 2 : 3;
@@ -236,7 +238,7 @@ function riskLegend(s: State) {
       ? `<b>每格的機率</b><span>&lt;${pctEdge(1)}</span>${P_STOPS.map((c) => `<i style="background:${c}"></i>`).join("")}<span>&gt;${pctEdge(P_STOPS.length - 1)}</span>` +
         `<small class="lg-note">一格約 22 km；顏色用對數刻度，每深一級約多 ${(10 ** (P_LOG_SPAN / P_STOPS.length)).toFixed(1)} 倍</small>`
       : `<b>和平常比</b>` +
-        LV_COLORS.map((c, i) => `<i style="background:${c}"></i><span>${["< 1.5 倍", "1.5–3", "3–10", "≥ 10 倍"][i]}</span>`).join("") +
+        LV_COLORS.map((_, i) => `<i style="background:var(--lv${i})"></i><span>${["< 1.5 倍", "1.5–3", "3–10", "≥ 10 倍"][i]}</span>`).join("") +
         `<small class="lg-note">${["差不多以下", "高一些", "高不少", "遠高於"].map((t, i) => `${["< 1.5", "1.5–3", "3–10", "≥ 10"][i]}：${t}`).join("・")}</small>`
   );
 }

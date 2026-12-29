@@ -6,11 +6,15 @@
   --text: #eef2f6;
   --muted: #94a3b3;
   --accent: #5aa6e6;
-  /* 狀態色：灰（差不多）→ 黃 → 橘 → 紅；刻意沒有綠色 */
+  /* 狀態色：灰（差不多）→ 黃 → 橘 → 赭紅。刻意沒有綠色。
+     色階依 Okabe–Ito 色盲安全配色獨立設計（非借用 ExpTech 或任何第三方色盤），
+     lv1 #f0e442＝Okabe–Ito yellow、lv2 #e69f00＝Okabe–Ito orange、
+     lv3 為 vermillion 提亮版 #e06a10（原 vermillion #d55e00 在深底僅 4.2:1，未達 AA 4.5:1）。
+     Machado 2009 模擬（deutan/protan/tritan）最小成對色差 ≈ 59，亮度單調遞減。 */
   --lv0: #8a96a3;
-  --lv1: #e2b93b;
-  --lv2: #e8822e;
-  --lv3: #e46f65;
+  --lv1: #f0e442;
+  --lv2: #e69f00;
+  --lv3: #e06a10;
   --now: #f0a24a;
   --bgline: #8fb3d4;
   --warn: #f2c94c;
@@ -24,8 +28,8 @@
     --bg: #f3f5f8; --surface: #ffffff; --surface-2: #eef1f5; --line: #dbe1e8;
     /* 文字色對三種底色都 ≥ 4.5:1（WCAG 2.2 AA，2026-11-22 量測，見 docs/HUMAN_FACTORS.md）；
        狀態色也當文字用，所以一起調深 */
-    --text: #15202b; --muted: #5d6b7a; --accent: #1f6fb8; --lv0: #626e79; --lv1: #87670c;
-    --lv2: #a95513; --lv3: #c43a30; --now: #c5751c; --bgline: #5b8cba; --warn: #906400;
+    --text: #15202b; --muted: #5d6b7a; --accent: #1f6fb8; --lv0: #5d6b7a; --lv1: #7d6800;
+    --lv2: #a63a00; --lv3: #5f2200; --now: #c5751c; --bgline: #5b8cba; --warn: #906400;
     --on-accent: #ffffff;
     color-scheme: light;
   }
@@ -43,6 +47,9 @@ body {
 }
 a { color: var(--accent); text-decoration: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
+/* 鍵盤焦點：所有可互動元素一致的焦點框；只在鍵盤操作時顯示（:focus-visible），滑鼠點擊不出現。
+   瀏覽器預設的焦點框在不同元件上樣式不一，這裡統一用 accent 色、2 px。 */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #app { max-width: 33rem; margin: 0 auto; min-height: 100dvh; }
 .muted { color: var(--muted); }
 .small { font-size: 0.8125rem; }
