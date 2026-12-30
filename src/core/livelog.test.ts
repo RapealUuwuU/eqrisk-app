@@ -28,7 +28,8 @@ describe("livelog", () => {
   });
 
   it("新地震變成紀錄列：負的 id、標手機現算、有倍數；正式目錄之前的時間不算", () => {
-    const c = (fixture.cases as unknown as Case[]).find((x) => x.events.length > 0)!;
+    const catEnd = Date.parse(model.catalog_end);
+    const c = (fixture.cases as unknown as Case[]).find((x) => x.events.some((e) => Date.parse(e.time) > catEnd))!;
     const doc = docOf(c);
     const { feed } = buildFeed(model, doc);
     const rows = liveRows({ model, doc, kappa: 1.765, weightsAt: (la, lo) => pointWeights(feed, la, lo, 50) }, []);

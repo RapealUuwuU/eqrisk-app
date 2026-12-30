@@ -25,10 +25,10 @@ const downFetch = (async () => {
 const MODEL = "test://site/model/base_model.json";
 const URLS = ["test://primary/v1/events.json", "test://backup/v1/events.json"];
 const doc = (over: Partial<EventsDoc> = {}): EventsDoc => ({
-  version: 1, generated_at: "2026-11-22T08:05:00Z", updated_at: "2026-11-22T08:04:30Z", catalog_end: "2026-09-29T09:00:10.890Z",
+  version: 1, generated_at: "2026-12-05T08:05:00Z", updated_at: "2026-12-05T08:04:30Z", catalog_end: "2026-09-29T09:00:10.890Z",
   sources: {
-    usgs: { enabled: true, label: "USGS", last_try_at: "2026-11-22T08:04:30Z", last_ok_at: "2026-11-22T08:04:30Z", error: null, n_last: 9, cap_hit: false },
-    cwa_a0015: { enabled: true, label: "CWA 有感報告（顯著）", last_try_at: "2026-11-22T08:00:00Z", last_ok_at: "2026-11-22T05:00:00Z", error: "HTTP 500", n_last: 16, cap_hit: true },
+    usgs: { enabled: true, label: "USGS", last_try_at: "2026-12-05T08:04:30Z", last_ok_at: "2026-12-05T08:04:30Z", error: null, n_last: 9, cap_hit: false },
+    cwa_a0015: { enabled: true, label: "CWA 有感報告（顯著）", last_try_at: "2026-12-05T08:00:00Z", last_ok_at: "2026-12-05T05:00:00Z", error: "HTTP 500", n_last: 16, cap_hit: true },
   },
   events: (fixture.cases[0].events as StoredEvent[]), ...over,
 });
@@ -39,7 +39,7 @@ const routed = (r: Route) => (async (input: RequestInfo | URL) => {
   if (typeof v === "number") return new Response("err", { status: v });
   return new Response(JSON.stringify(v), { status: 200 });
 }) as unknown as typeof fetch;
-const NOW = () => Date.parse("2026-11-22T08:20:00Z");
+const NOW = () => Date.parse("2026-12-05T08:20:00Z");
 const load = (r: Route, st: MemStorage | null = new MemStorage()) => loadFeed(routed(r), st, URLS, MODEL, NOW);
 
 describe("validateFeed", () => {
@@ -97,8 +97,8 @@ describe("loadFeed 的退回順序", () => {
     expect(r.via).toBe("主要");
     expect(r.error).toBeNull();
     expect(r.feed.mock).toBe(false);
-    expect(r.feed.issued_at).toBe("2026-11-22T08:00:00Z");
-    expect(r.feed.data_status.n_provisional).toBe(23); // 正式目錄到 2026-09-30 後，9/29–9/30 的 3 筆不再算暫時資料
+    expect(r.feed.issued_at).toBe("2026-12-05T08:00:00Z");
+    expect(r.feed.data_status.n_provisional).toBe(0); // 暫時事件都早於新正式目錄結束（2026-11-30T23:24:38Z），不再算暫時資料
     expect(typeof r.computeMs).toBe("number");
     expect(st.getItem("eqrisk.feed")).not.toBeNull();
     // 來源的提醒：CWA 已 3 小時沒有更新成功、回滿上限
@@ -136,7 +136,7 @@ describe("loadFeed 的退回順序", () => {
     const r = await load({ [MODEL]: fixture.model }, null);
     expect(r.origin).toBe("base");
     expect(r.feed.mock).toBe(false);
-    expect(r.feed.issued_at).toBe("2026-11-22T08:15:00Z");
+    expect(r.feed.issued_at).toBe("2026-12-05T08:15:00Z");
     expect(r.feed.data_status.n_provisional).toBe(0);
     expect(r.feed.data_status.warnings?.[0]).toMatch(/之後發生的地震沒有算進去/);
   });

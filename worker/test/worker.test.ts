@@ -270,7 +270,7 @@ describe("HTTP：APP 讀得到、手機算得出來", () => {
     const e = env();
     const up = upstream({ usgs: fixture.parse.usgs_csv, cwa: { "E-A0015-001": cwaBody(2), "E-A0016-001": cwaBody(1, 115300) } });
     for (const [k, key] of (["usgs", "cwa_a0015", "cwa_a0016"] as const).entries())
-      await runSource(key, e, Date.parse("2026-11-22T08:00:00Z") + k * SLOT_MS, up.fn);
+      await runSource(key, e, Date.parse("2026-12-05T08:00:00Z") + k * SLOT_MS, up.fn);
     const res = await worker.fetch(new Request("https://w.example/v1/events.json"), e);
     expect(res.status).toBe(200);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
@@ -278,8 +278,8 @@ describe("HTTP：APP 讀得到、手機算得出來", () => {
     expect(res.headers.get("X-Served-By")).toBe("eqrisk-worker");
     const doc = validateEventsDoc(await res.json());
     const { feed } = buildFeed(validateModel(fixture.model), doc);
-    expect(feed.issued_at).toBe("2026-11-22T08:00:00Z"); // 最後一次成功是 08:10 → 取到 15 分鐘
-    expect(feed.data_status.n_provisional).toBeGreaterThan(20);
+    expect(feed.issued_at).toBe("2026-12-05T08:00:00Z"); // 最後一次成功是 08:10 → 取到 15 分鐘
+    expect(feed.data_status.n_provisional).toBe(0); // 暫時事件都早於新正式目錄結束（2026-11-30T23:24:38Z）； provisional 合併路徑由 model.parity／livelog 的 2026-12 合成案例覆蓋
   });
 
   it("Pages Function（備援）回同樣的內容；正式目錄時間取自 Worker 存的狀態", async () => {
