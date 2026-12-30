@@ -30,7 +30,13 @@ import { renderPublic, renderPlaceSheet, renderCondSheet, renderShareSheet, cond
 import { buildShareUrl, parseShare, shareLocationByDefault, type SharedView } from "./share";
 import { renderExpert, renderTabbar, renderLayersSheet, renderQuakeSheet, recentCard, pickNumbers, type ExpertTab } from "./ui/expert";
 import { renderInfo } from "./ui/info";
-import { mountMap, detachMap, setRadiusLive, focusCircle } from "./ui/map";
+// 地圖（Leaflet）只在專家／地圖分頁需要；動態載入可讓公開首頁少背一大包
+let mapSync: typeof import("./ui/map") | null = null;
+let mapLoading: Promise<typeof import("./ui/map")> | null = null;
+const loadMapModule = () => (mapLoading ??= import("./ui/map").then((m) => (mapSync = m)));
+const detachMap = () => mapSync?.detachMap();
+const setRadiusLive = (km: number) => mapSync?.setRadiusLive(km);
+const focusCircle = (lat: number, lon: number, km: number) => void loadMapModule().then((m) => m.focusCircle(lat, lon, km));
 import { watchWideTables } from "./ui/scrollhint";
 import { showDisclaimer } from "./ui/disclaimer";
 import { DEFAULT_BASEMAP, setCartoKey } from "./ui/basemaps";
@@ -164,7 +170,16 @@ function render() {
   <div class="sheet ${sheet ? "show" : ""}">${sheetHtml()}</div>`;
   renderedHash = location.hash;
 
-  if (onMap) safely(() => mountMap(s, { onPick: pickOnMap }));
+  if (onMap) {
+    const hashAtRender = location.hash;
+    void loadMapModule().then((m) => {
+      // 載入期間使用者可能已切到別的分頁或重畫；只有路由仍在專家／地圖才掛載
+      const rNow = route();
+      if (rNow.mode === "expert" && rNow.tab === "map" && location.hash === hashAtRender) {
+        safely(() => m.mountMap(s, { onPick: pickOnMap }));
+      }
+    });
+  }
   watchWideTables(app);
   app.querySelectorAll("details").forEach((d) => {
     if (openFolds.has(foldKey(d))) d.open = true;
