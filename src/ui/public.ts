@@ -54,9 +54,9 @@ function locButton(s: State): string {
     else sub = "定位失敗。請下方點縣市手動選位置。";
   }
   return `
-    <button class="loc" data-act="pick-place" aria-label="換位置">
-      <svg viewBox="0 0 24 24" class="ico"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
-      <span class="loc-t"><b>${main}</b>${sub ? `<small class="${subCls}">${sub}</small>` : ""}</span><span class="chev">▾</span>
+    <button class="loc" data-act="pick-place">
+      <svg viewBox="0 0 24 24" class="ico" aria-hidden="true" focusable="false"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+      <span class="loc-t"><b>${main}</b>${sub ? `<small class="${subCls}">${sub}</small>` : ""}</span><span class="chev" aria-hidden="true">▾</span><span class="sr-only">換位置</span>
     </button>`;
 }
 
@@ -71,7 +71,7 @@ function installCard(showHint: boolean): string {
   if (!showHint || pwa.standalone || !(pwa.canInstall || pwa.ios)) return "";
   return `
   <div class="install">
-    <img src="./icons/icon-192.png" alt="" width="40" height="40">
+    <img src="./icons/icon-96.png" alt="" width="40" height="40">
     <div class="install-t"><b>加到主畫面，像 APP 一樣開</b>
       <span>${pwa.canInstall ? "沒網路時也能看到上次的資料。" : "用 Safari 開啟，點「分享」再選「加入主畫面」。"}</span></div>
     ${pwa.canInstall ? `<button class="btn primary" data-act="install">安裝</button>` : ""}

@@ -114,8 +114,9 @@ export function* siteFractionsSteps(model: IntensityModel, cells: { lat: number[
           A[k][s.i] += (p / (1 + (kappa - 1) * p)) * w;
         }
       }
+      // 每算完一個（深度區間 × 規模）就讓出主執行緒：手機上單次約 10–20ms，畫面不卡（_33 Perf 修復）
+      yield di * 1000 + mi;
     }
-    yield di;
   }
   return A;
 }

@@ -34,6 +34,14 @@ export const iv = {
 const modelKey = (m: IntensityModel, f: Feed) => [m.issue_of_snapshot, f.params.kappa, f.params.b, f.params.m_ref].join("|");
 const pointKey = (m: IntensityModel, f: Feed, lat: number, lon: number) => `${modelKey(m, f)}|${lat.toFixed(4)}|${lon.toFixed(4)}`;
 
+// 縣市係數：等主執行緒有空再算（每格約 10–20ms、分段讓出），避免佔住首屏 CPU；行為不變、只是延後
+const ric: (cb: () => void) => void = (cb) => {
+  const w = globalThis as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
+  if (typeof w.requestIdleCallback === "function") w.requestIdleCallback(cb, { timeout: 3000 });
+  else setTimeout(cb, 1500);
+};
+let countiesScheduledKey = "";
+
 // ---------- 裝置上的縣市係數（Float32 → base64） ----------
 
 function saveCounties(key: string, arr: number[][][]) {
@@ -101,27 +109,8 @@ export async function ensureIntensity(s: State, update: () => void): Promise<voi
       iv.point.set(key, A);
       update();
     }
-    // 2. 縣市（先看裝置上有沒有存過）
-    const key = modelKey(m, s.feed);
-    if (iv.countiesKey !== key) {
-      iv.countiesKey = key;
-      const stored = loadCounties(key);
-      iv.counties = stored ?? m.counties.map(() => null);
-      iv.countiesFromStore = !!stored;
-      iv.countiesMs = 0;
-      update();
-    }
-    if (iv.counties && iv.counties.some((x) => x === null)) {
-      for (let i = 0; i < m.counties.length; i++) {
-        if (iv.counties[i] || iv.countiesKey !== modelKey(m, s.feed)) continue;
-        const c = m.counties[i];
-        const t0 = performance.now();
-        iv.counties[i] = await fractions(m, s.feed, c.lat, c.lon);
-        iv.countiesMs += performance.now() - t0;
-        update();
-      }
-      if (iv.counties.every((x) => x !== null)) saveCounties(key, iv.counties as number[][][]);
-    }
+    // 2. 縣市：排到 idle 再算（不卡首屏）；每格讓出主執行緒
+    scheduleCounties(s, update);
   } catch (e) {
     iv.status = "error";
     iv.error = e instanceof Error ? e.message : String(e);
@@ -132,6 +121,48 @@ export async function ensureIntensity(s: State, update: () => void): Promise<voi
   // 計算期間使用者換了地點：再跑一次
   if (iv.model && iv.status !== "error" && !iv.point.has(pointKey(iv.model, s.feed, s.place.lat, s.place.lon)) && inGrid(s.feed, s.place.lat, s.place.lon))
     void ensureIntensity(s, update);
+}
+
+/** 縣市係數：idle 時排入；同一模型＋參數只排一次（換 feed 會有新 key，會重排） */
+function scheduleCounties(s: State, update: () => void): void {
+  const m = iv.model;
+  if (!m) return;
+  const key = modelKey(m, s.feed);
+  if (countiesScheduledKey === key) return;
+  countiesScheduledKey = key;
+  ric(() => {
+    void runCounties(s, update).catch((e: unknown) => {
+      iv.status = "error";
+      iv.error = e instanceof Error ? e.message : String(e);
+      update();
+    });
+  });
+}
+
+async function runCounties(s: State, update: () => void): Promise<void> {
+  const m = iv.model;
+  if (!m) return;
+  const key = modelKey(m, s.feed);
+  if (iv.countiesKey !== key) {
+    // 先看裝置上有沒有存過（同一模型、κ、b 不必重算）
+    iv.countiesKey = key;
+    const stored = loadCounties(key);
+    iv.counties = stored ?? m.counties.map(() => null);
+    iv.countiesFromStore = !!stored;
+    iv.countiesMs = 0;
+    update();
+  }
+  if (iv.counties && iv.counties.some((x) => x === null)) {
+    for (let i = 0; i < m.counties.length; i++) {
+      if (iv.counties[i] || iv.countiesKey !== modelKey(m, s.feed)) continue;
+      const c = m.counties[i];
+      const t0 = performance.now();
+      iv.counties[i] = await fractions(m, s.feed, c.lat, c.lon);
+      iv.countiesMs += performance.now() - t0;
+      update();
+    }
+    if (iv.counties.every((x) => x !== null)) saveCounties(key, iv.counties as number[][][]);
+  }
 }
 
 // ---------- 畫面 ----------
