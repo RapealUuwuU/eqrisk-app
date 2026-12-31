@@ -123,8 +123,9 @@ export async function ensureIntensity(s: State, update: () => void): Promise<voi
     void ensureIntensity(s, update);
 }
 
-/** 縣市係數：idle 時排入；同一模型＋參數只排一次（換 feed 會有新 key，會重排） */
-function scheduleCounties(s: State, update: () => void): void {
+/** 縣市係數：idle 時排入；同一模型＋參數只排一次（換 feed 會有新 key，會重排）
+ *  匯出供測試；行為不變 */
+export function scheduleCounties(s: State, update: () => void): void {
   const m = iv.model;
   if (!m) return;
   const key = modelKey(m, s.feed);
@@ -139,7 +140,8 @@ function scheduleCounties(s: State, update: () => void): void {
   });
 }
 
-async function runCounties(s: State, update: () => void): Promise<void> {
+/** 匯出供測試；行為不變 */
+export async function runCounties(s: State, update: () => void): Promise<void> {
   const m = iv.model;
   if (!m) return;
   const key = modelKey(m, s.feed);
